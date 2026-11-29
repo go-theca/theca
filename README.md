@@ -42,6 +42,21 @@ counter whose authValue is derived from the master key (the default since
 v0.19.0) needs no `--tpm-auth-from`; `--counter tpm` stays in the profile, since
 the header can be read only after the unlock.
 
+**Several containers at once.** Each profile has its own background process,
+its own socket, its own loopback port and its own random account, so any number
+of profiles can be open together; `status` lists them all and `close NAME`
+closes that one only. The share name is the same (`theca`) for every profile by
+default, so the system names the volumes `/Volumes/theca`, `/Volumes/theca-1`,
+`/Volumes/theca-2` (`status` says which is which; `--share NAME` names them
+yourself). Measured on macOS 27 (Darwin 27.2.0, arm64), theca v0.33.0, three 16 MiB exFAT
+containers opened at the same moment, each from its own keychain entry, no
+key: three distinct mount points, each write read back from its own container
+after a close and reopen, `status` listing three, closing one leaving the other
+two mounted and readable, a second `open` of an open profile refused, and
+`verify` clean (`ok: 4096 sectors verified`) on all three. Reproduce it with
+`THECA_LIVE_MULTIMOUNT=<durable directory> go test ./cmd/theca -run
+TestLiveSeveralContainersMountedAtOnce -v`. Linux and Windows: not measured.
+
 `open` starts a background process that holds the unlocked container; `close`
 and `status` talk to it over a per-user Unix socket (mode 0600, peer user ID
 checked). A second `open` of the same container is refused. With

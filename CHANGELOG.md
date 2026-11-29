@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.33.1
+
+- **Several containers mounted at once, measured.** No code change was needed. On macOS 27
+  (Darwin 27.2.0, arm64), three 16 MiB exFAT containers (three profiles, passwords from the
+  keychain, no key) were opened concurrently: mount points `/Volumes/theca`, `/Volumes/theca-1`
+  and `/Volumes/theca-2` (the system numbers the volumes, as every profile's share is named
+  `theca` by default); a 300 KiB file written to each was read back from its own container after
+  a close and reopen; `status` listed the three; `close` of one left the other two mounted and
+  readable; a second `open` of an open profile was refused ("already open"); `theca verify` said
+  `ok: 4096 sectors verified` for each. The measurement is a test,
+  `TestLiveSeveralContainersMountedAtOnce`, run with `THECA_LIVE_MULTIMOUNT=<durable directory>`.
+  Linux and Windows: not measured.
+
 ## v0.33.0
 
 - **Breaking: `--tpm-auth-file` and `--tpm-owner-auth-file` are removed** (go-theca/theca#55,
