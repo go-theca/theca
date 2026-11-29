@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.36.0
+
+- **Lock, sleep and shutdown detection is now go-desktop/sessionwatch.** `internal/lockwatch`
+  (the Linux logind and Windows halves that stayed after v0.32.0) is deleted; the daemon asks
+  `github.com/go-desktop/sessionwatch` v0.1.0, one API over macOS, Linux and Windows. Behaviour is
+  unchanged: a lock, sleep or shutdown stops the daemon (Stop, then close), a watcher that cannot
+  start refuses the daemon unless the opt-out is given, and an error from `Watch` still fails
+  closed. Unlock and resume events are filtered out in `cmd/theca` (`departures`), since only
+  departures matter to the daemon.
+
 ## v0.35.1
 
 - **The peer lookup is go-authn/peercred.** `session` no longer carries its own

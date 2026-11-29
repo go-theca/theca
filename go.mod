@@ -10,6 +10,7 @@ require (
 	github.com/go-authn/harden v0.3.0
 	github.com/go-authn/peercred v0.1.0
 	github.com/go-authn/secretsource v0.12.1
+	github.com/go-desktop/sessionwatch v0.1.0
 	github.com/go-encryptions/argon2 v0.1.0
 	github.com/go-encryptions/ctr v0.1.1
 	github.com/go-encryptions/hmac v0.1.0
@@ -18,15 +19,12 @@ require (
 	github.com/go-gnulinux/fido v0.6.0
 	github.com/go-macos/fido v0.6.0
 	github.com/go-macos/objc v0.13.0
-	github.com/go-macos/sessionwatch v0.1.0
 	github.com/go-mswin/webauthn v0.5.0
-	github.com/go-mswin/win32 v0.7.0
 	github.com/go-scikit/refbench v0.3.0
 	github.com/go-tpm2/devtpm v0.4.0
 	github.com/go-tpm2/nvcounter v0.1.0
 	github.com/go-tpm2/tpm2 v0.12.0
 	github.com/go-volumes/interface v0.2.0
-	github.com/godbus/dbus/v5 v5.2.4
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	golang.org/x/crypto v0.59.0
@@ -45,13 +43,18 @@ require (
 	github.com/go-filesystems/smb v0.20.2 // indirect
 	github.com/go-fleettools/fleettools v0.81.0 // indirect
 	github.com/go-freedesktop/gvfs v0.1.1 // indirect
+	github.com/go-freedesktop/logind v0.1.0 // indirect
 	github.com/go-freedesktop/secretservice v0.4.0 // indirect
 	github.com/go-macos/iokit v0.14.0 // indirect
 	github.com/go-macos/keychain v0.3.1 // indirect
 	github.com/go-macos/netfs v0.1.0 // indirect
+	github.com/go-macos/sessionwatch v0.1.0 // indirect
+	github.com/go-mswin/sessionwatch v0.1.0 // indirect
+	github.com/go-mswin/win32 v0.7.0 // indirect
 	github.com/go-tpm2/common v0.3.0 // indirect
 	github.com/go-volumes/gpt v0.3.0 // indirect
 	github.com/go-volumes/safeio v0.1.1 // indirect
+	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/hashicorp/go-uuid v1.0.3 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jcmturner/aescts/v2 v2.0.0 // indirect

@@ -15,7 +15,68 @@ import (
 	"github.com/go-theca/theca/profile"
 	"github.com/go-theca/theca/session"
 	"github.com/go-theca/theca/share"
+
+	"github.com/go-desktop/sessionwatch"
 )
+
+// departures closes the container on the events that mean the person has gone
+// and ignores the ones that mean they are back; a source that cannot be watched
+// is an error, never a silent channel (the fail-closed contract).
+func TestDeparturesKeepsOnlyGone(t *testing.T) {
+	old := sessWatch
+	defer func() { sessWatch = old }()
+	src := make(chan sessionwatch.Event, 6)
+	sessWatch = func(context.Context) (<-chan sessionwatch.Event, error) { return src, nil }
+	for _, ev := range []sessionwatch.Event{sessionwatch.Unlock, sessionwatch.Lock, sessionwatch.Resume, sessionwatch.Sleep, sessionwatch.Shutdown} {
+		src <- ev
+	}
+	close(src)
+	ch, err := departures(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []sessionwatch.Event
+	for ev := range ch {
+		got = append(got, ev)
+	}
+	want := []sessionwatch.Event{sessionwatch.Lock, sessionwatch.Sleep, sessionwatch.Shutdown}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("event %d = %v, want %v", i, got[i], want[i])
+		}
+	}
+}
+
+func TestDeparturesErrorFailsClosed(t *testing.T) {
+	old := sessWatch
+	defer func() { sessWatch = old }()
+	sessWatch = func(context.Context) (<-chan sessionwatch.Event, error) { return nil, sessionwatch.ErrUnsupported }
+	ch, err := departures(context.Background())
+	if ch != nil || !errors.Is(err, sessionwatch.ErrUnsupported) {
+		t.Errorf("departures = %v, %v; want nil, ErrUnsupported", ch, err)
+	}
+}
+
+func TestDeparturesStopsWithContext(t *testing.T) {
+	old := sessWatch
+	defer func() { sessWatch = old }()
+	src := make(chan sessionwatch.Event, 2)
+	sessWatch = func(context.Context) (<-chan sessionwatch.Event, error) { return src, nil }
+	ctx, cancel := context.WithCancel(context.Background())
+	ch, err := departures(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src <- sessionwatch.Lock
+	src <- sessionwatch.Sleep // nobody reads ch: the second send must give way to ctx
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+	for range ch {
+	}
+}
 
 // init makes the test binary double as the background process: spawnDaemon runs
 // this binary with THECA_FAKE_DAEMON set, and it answers on descriptor 3 the way
@@ -45,7 +106,7 @@ func init() {
 type sessionEnv struct {
 	store profile.Store
 	dir   string // socket directory
-	lock  chan string
+	lock  chan sessionwatch.Event
 }
 
 func newSessionEnv(t *testing.T) *sessionEnv {
@@ -56,14 +117,14 @@ func newSessionEnv(t *testing.T) *sessionEnv {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(d) })
-	e := &sessionEnv{store: profile.Store{Path: filepath.Join(t.TempDir(), "containers.toml")}, dir: d, lock: make(chan string, 1)}
+	e := &sessionEnv{store: profile.Store{Path: filepath.Join(t.TempDir(), "containers.toml")}, dir: d, lock: make(chan sessionwatch.Event, 1)}
 	sPS, sSP, sWL, sDT, sRR, sRF, sSD := profileStore, socketPath, watchLock, detach, readRef, readyFile, startDaemon
 	t.Cleanup(func() {
 		profileStore, socketPath, watchLock, detach, readRef, readyFile, startDaemon = sPS, sSP, sWL, sDT, sRR, sRF, sSD
 	})
 	profileStore = func() (profile.Store, error) { return e.store, nil }
 	socketPath = func(name string) (string, error) { return filepath.Join(e.dir, name+".sock"), nil }
-	watchLock = func(context.Context) (<-chan string, error) { return e.lock, nil }
+	watchLock = func(context.Context) (<-chan sessionwatch.Event, error) { return e.lock, nil }
 	detach = func() error { return nil }
 	readRef = func(_ context.Context, ref string) ([]byte, error) {
 		if ref == "keychain:theca/bio" {
@@ -294,7 +355,7 @@ func TestDaemonEnds(t *testing.T) {
 		r.Close()
 		switch how {
 		case "lock":
-			e.lock <- "lock"
+			e.lock <- sessionwatch.Lock
 		case "share":
 			close(fs.done)
 		case "signal":
@@ -320,9 +381,9 @@ func TestDaemonLockOptions(t *testing.T) {
 	fs := &fakeShare{mount: "/m", done: make(chan struct{})}
 	withFakeShare(t, fs, nil)
 	watched := false
-	watchLock = func(context.Context) (<-chan string, error) { watched = true; return e.lock, nil }
+	watchLock = func(context.Context) (<-chan sessionwatch.Event, error) { watched = true; return e.lock, nil }
 	done := e.inProc(t, "off")
-	e.lock <- "lock"
+	e.lock <- sessionwatch.Lock
 	time.Sleep(100 * time.Millisecond)
 	if fs.stopped || watched {
 		t.Fatal("watched the lock although the profile says not to")
@@ -338,7 +399,7 @@ func TestDaemonLockOptions(t *testing.T) {
 	e.add(t, "warn", path, "--share", "w")
 	fs2 := &fakeShare{mount: "/m", done: make(chan struct{})}
 	withFakeShare(t, fs2, nil)
-	watchLock = func(context.Context) (<-chan string, error) { return nil, errors.New("no bus") }
+	watchLock = func(context.Context) (<-chan sessionwatch.Event, error) { return nil, errors.New("no bus") }
 	r, w, _ := os.Pipe()
 	readyFile = func() *os.File { return w }
 	t.Cleanup(func() { r.Close() })

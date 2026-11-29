@@ -14,11 +14,12 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/go-theca/theca"
-	"github.com/go-theca/theca/internal/lockwatch"
 	"github.com/go-theca/theca/internal/pin"
 	"github.com/go-theca/theca/profile"
 	"github.com/go-theca/theca/session"
 	"github.com/go-theca/theca/share"
+
+	"github.com/go-desktop/sessionwatch"
 )
 
 // Seams the tests replace.
@@ -29,7 +30,8 @@ var (
 		return profile.Store{Path: p}, err
 	}
 	socketPath = session.SocketPath
-	watchLock  = lockwatch.Watch
+	watchLock  = departures
+	sessWatch  = sessionwatch.Watch
 	// startDaemon runs `theca _serve NAME` detached and waits until the container
 	// is open and mounted (or the attempt failed).
 	startDaemon = spawnDaemon
@@ -40,6 +42,33 @@ var (
 	executable = os.Executable
 	absPath    = filepath.Abs
 )
+
+// departures is go-desktop/sessionwatch narrowed to what closes a container: the
+// person has gone (Lock, Sleep, Shutdown). Unlock and Resume, which Linux and
+// Windows also report, are not a reason to close, and are dropped. An error from
+// the source (including sessionwatch.ErrUnsupported) is returned as is, so the
+// caller fails closed.
+func departures(ctx context.Context) (<-chan sessionwatch.Event, error) {
+	in, err := sessWatch(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(chan sessionwatch.Event, 1)
+	go func() {
+		defer close(out)
+		for ev := range in {
+			if !ev.Gone() {
+				continue
+			}
+			select {
+			case out <- ev:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out, nil
+}
 
 const refHelp = "keychain:SERVICE/ACCOUNT, secretservice:SERVICE/ACCOUNT, keepassxc:URL or systemd-creds:NAME (checked, never read; file: is refused)"
 
@@ -391,10 +420,10 @@ func runDaemon(cmd *cobra.Command, name string, ready io.Writer) error {
 		return errors.Join(err, d.Close())
 	}
 	go srv.Serve(d)
-	var locked <-chan string
+	var locked <-chan sessionwatch.Event
 	if p.CloseOnLock {
 		var lerr error
-		lockwatch.LogTo(cmd.ErrOrStderr())
+		sessionwatch.LogTo(cmd.ErrOrStderr())
 		if locked, lerr = watchLock(ctx); lerr != nil {
 			// Fail closed: a container that was to close when the screen
 			// locks must not stay mounted with nothing watching. The
