@@ -236,7 +236,7 @@ theca create vault.theca --size 4G --fs exfat      # a container holding an exFA
 theca serve vault.theca --mount                    # appears in the Finder; Ctrl-C unmounts and stops
 # serving smb://127.0.0.1:58738/theca; Ctrl-C to stop
 # mounted at /Volumes/theca
-theca serve vault.theca --credentials-out creds.json   # or: hand the account to another client
+theca serve vault.theca --credentials-to keychain:theca/serve   # or: hand the account to another client
 ```
 
 - `create --fs exfat` formats the volume through the container itself
@@ -256,9 +256,22 @@ theca serve vault.theca --credentials-out creds.json   # or: hand the account to
     dialog** (go-fileshare/automount): the password goes to the OS mount
     service as a value. At stop it unmounts first, so the client flushes
     through the server, then commits and closes the container.
-  - `--credentials-out` writes the URL, user and password to a file (mode
-    `0600`, created only if absent, removed at exit), for another client.
-    One of the two is required.
+  - `--credentials-to REF` stores the URL, user and password in the OS secret
+    store, for another client, as ONE entry holding the JSON
+    `{"url":…,"user":…,"password":…}`, and deletes it when serve stops.
+    `REF` is `keychain:SERVICE/ACCOUNT` or `secretservice:SERVICE/ACCOUNT`
+    (go-authn/secretsource `Store` and `Delete`); `file:`, `keepassxc:` (a
+    delete there only moves the entry to the Recycle Bin, after a
+    confirmation) and `systemd-creds:` are refused before anything starts. An
+    entry that already exists is refused and never deleted; a serve that is
+    killed (SIGKILL, power) cannot delete its entry, so the next one reports
+    it. Read it with `security find-generic-password -s SERVICE -a ACCOUNT -w`
+    (macOS) or `secret-tool lookup service SERVICE account ACCOUNT` (Linux).
+    One of `--mount` and `--credentials-to` is required.
+  - `--credentials-out FILE` (**deprecated since v0.34.0**, plaintext: mode
+    `0600`, created only if absent, removed at exit) still works and warns,
+    naming `--credentials-to`. It cannot be given with `--credentials-to`. Its
+    removal is go-theca/theca#90.
   - Writes are committed to the container every `--sync` (default 5 s) and
     when the server stops.
 - Measured on macOS 27 (2026-11-16): `--mount` lands in `/Volumes/theca` over
@@ -298,7 +311,7 @@ keep it until the copy has been mounted once. Containers have no hidden volume
 #### Beyond loopback: `--network`
 
 ```sh
-theca serve vault.theca --network --addr 0.0.0.0:4455 --mount --credentials-out creds.json
+theca serve vault.theca --network --addr 0.0.0.0:4455 --mount --credentials-to keychain:theca/serve
 ```
 
 A non-loopback `--addr` is refused unless `--network` is given (the library:
@@ -310,7 +323,8 @@ and a client that cannot do both (SMB 2.1, or one that refuses encryption) is
 refused. That is the only condition under which three independent security
 reviews found serving beyond loopback acceptable. It does not make it safe for
 a hostile network: anyone who can reach the address and has the password can
-read and write the container's files, and the password is in `--credentials-out`.
+read and write the container's files, and the password is in the `--credentials-to` entry (or was handed to the file
+manager by `--mount`); the warning serve prints says which.
 `serve` prints a warning on standard error. With `--mount` and an unspecified
 address (`0.0.0.0`, `::`), the local mount uses `127.0.0.1` on the same port;
 another machine uses this machine's address with that port. The server bounds

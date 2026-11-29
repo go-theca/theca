@@ -170,6 +170,7 @@ var readRef = openRef
 // The write side of the same references, replaceable by tests.
 var (
 	storeSecret    = secretsource.Store
+	deleteSecret   = secretsource.Delete
 	generateSecret = secretsource.Generate
 )
 
