@@ -16,6 +16,12 @@
   the device's `Sync`): closing a file in the file manager commits the container, besides the
   periodic commit. It is slower on many small files and truthful about durability; the timing
   has not been measured yet (the machine was under load), see the README.
+- **Live measurement.** `TestLiveRepeatedNetworkMounts` (10 real network mounts, signing and
+  encryption required, a new account each time) passed 10/10 on macOS. 
+  `TestLiveSeveralContainersMountedAtOnce` is NOT yet measured on this branch nor on main: the
+  Keychain refused the access (OSStatus -128) without a person at the Mac, and the one run that
+  got three containers mounted stopped at "mt-b is closed but /Volumes/theca is still there"
+  with no baseline to compare against.
 - The share's password still reaches `cmd/theca` as a `string` (`Share.Password`), as before; the
   localshare side holds it as bytes and wipes them.
 

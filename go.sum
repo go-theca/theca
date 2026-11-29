@@ -27,6 +27,8 @@ github.com/go-encryptions/hmac v0.1.0 h1:UNlHdrnKQ83bgYK/QbAmawkaedE0fz9oVqa9spm
 github.com/go-encryptions/hmac v0.1.0/go.mod h1:ZVYztBfG5q/Bh9ITfw+CpgXM5Zrj2SV4TelafA5KT90=
 github.com/go-fileshare/automount v0.1.2 h1:/XNZhJvkLdCE2hdQky2QVL4jp6LsAE8vPDa/sGAL49Y=
 github.com/go-fileshare/automount v0.1.2/go.mod h1:5Shh64ihIDXkx0vxRRqFTIKp9DRw47wYd97amJzZHBI=
+github.com/go-fileshare/localshare v0.1.1 h1:q9boR2bgsvvtTCt3yRNPjWZLivbZHqz48DStUcNhyu8=
+github.com/go-fileshare/localshare v0.1.1/go.mod h1:8w2u7c+NdNPyphAFrL4dMlIL0SX6oiNHC7rmyWX9aDU=
 github.com/go-filesystems/exfat v0.8.0 h1:HcTvyOEOYW+Omk80b7eUX6hZrz+Qju1nJldEYA1a8yc=
 github.com/go-filesystems/exfat v0.8.0/go.mod h1:/i/dFyvtTDg3N9OYOfcMorEk6ILWrDwQ4siwW3w9GiU=
 github.com/go-filesystems/go-smb2 v0.1.1 h1:Zs3iUWdWYkFRtaR65d7qCaIFSKLjldzAXd3bAU//isc=
