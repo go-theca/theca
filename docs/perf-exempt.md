@@ -6,6 +6,7 @@ Read by `refbench` in its CI mode (`cd bench && go test -run TestPerf .`). Every
 - `Open`: Argon2id (the `PasswordFactor` case) plus 16 slot trial-opens of 2 KiB each. No C counterpart.
 - `Container.Verify`: one `Sector/Open` per written sector plus the tree walk. Its per-sector cost is the `Sector/Open` row.
 - `Container.Sync`: the journal commit, i.e. sealed records, four flushes and a header seal. It is bounded by the backing's flush latency, not by computation, and there is no C counterpart.
+- `Device`: wraps a container in a small struct; its `ReadAt`, `WriteAt` and `Sync` call the container's (the `Sector/Open`, `Sector/Seal` and `Container.Sync` rows), `Size` is a multiplication.
 - `DefaultJournal`: one clamp of an integer, once per `Create`.
 - `Resize`: a one-off offline copy, run by hand: two opens (Argon2id, measured elsewhere), then a few sequential passes (hash through the source, raw copy, verify and hash through the copy); its per-sector cost is the `Sector/Open` row and the copy is bounded by the backing's sequential read and write.
 - `Container.Close`: `Sync`, then the keys are wiped.
