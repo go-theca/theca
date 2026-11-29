@@ -179,9 +179,13 @@ func TestServeRefusals(t *testing.T) {
 		"credentials exist":                 {"serve", path, "--password-file", pw, "--credentials-out", existing},
 		"bad share name":                    {"serve", path, "--password-file", pw, "--credentials-out", creds, "--share", ""},
 	} {
-		if r := runCtx(context.Background(), args...); r.e == nil {
+		// A serve wrongly accepted would run until stopped: bound it, so the
+		// verdict is "accepted" and not a hang.
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		if r := runCtx(ctx, args...); r.e == nil {
 			t.Errorf("%s: accepted", name)
 		}
+		cancel()
 	}
 	if _, err := os.Stat(creds); !os.IsNotExist(err) {
 		t.Fatal("a refused serve left a credentials file")

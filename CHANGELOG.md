@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.34.0
+
+- **`serve --credentials-to REF`: the share's account goes to the OS secret store, not to a file.**
+  One entry (`keychain:SERVICE/ACCOUNT` or `secretservice:SERVICE/ACCOUNT`) holds the JSON
+  `{"url","user","password"}` and is deleted when serve stops, after the share has stopped. The
+  password is built into a `[]byte` that is wiped after the store (the share itself hands it over
+  as a `string`, which cannot be wiped). `file:`, `keepassxc:` (a delete only moves the entry to
+  the Recycle Bin) and `systemd-creds:` are refused before anything is unlocked. An entry that
+  already exists is refused and never deleted; a store that fails stops the share and removes
+  what it half-wrote.
+- **`--credentials-out` is deprecated** (plaintext password in a file): it still works, is hidden
+  from the help, warns on standard error naming `--credentials-to`, and cannot be combined with it.
+  Removal: a later MINOR, go-theca/theca#90.
+- The `--network` warning no longer says "the password is in --credentials-out" whatever was
+  given: it names the secret store entry, the file, or the file manager (`--mount`).
+- `go-authn/secretsource` v0.8.0 to v0.12.1 (`Delete`).
+
 ## v0.33.1
 
 - **Several containers mounted at once, measured.** No code change was needed. On macOS 27
