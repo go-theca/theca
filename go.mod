@@ -12,9 +12,8 @@ require (
 	github.com/go-encryptions/argon2 v0.1.0
 	github.com/go-encryptions/ctr v0.1.1
 	github.com/go-encryptions/hmac v0.1.0
-	github.com/go-fileshare/automount v0.1.1
-	github.com/go-filesystems/exfat v0.7.0
-	github.com/go-filesystems/smb v0.17.2
+	github.com/go-fileshare/localshare v0.1.1
+	github.com/go-filesystems/exfat v0.8.0
 	github.com/go-gnulinux/fido v0.6.0
 	github.com/go-macos/fido v0.6.0
 	github.com/go-macos/objc v0.13.0
@@ -25,6 +24,7 @@ require (
 	github.com/go-tpm2/devtpm v0.4.0
 	github.com/go-tpm2/nvcounter v0.1.0
 	github.com/go-tpm2/tpm2 v0.12.0
+	github.com/go-volumes/interface v0.2.0
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
@@ -37,9 +37,11 @@ require (
 	github.com/cloudsoda/sddl v0.0.0-20261105185302-1c8f96799263 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/geoffgarside/ber v1.1.0 // indirect
+	github.com/go-fileshare/automount v0.1.2 // indirect
 	github.com/go-filesystems/hostcopy v0.1.0 // indirect
 	github.com/go-filesystems/inflight v0.6.0 // indirect
 	github.com/go-filesystems/interface v0.6.0 // indirect
+	github.com/go-filesystems/smb v0.20.2 // indirect
 	github.com/go-fleettools/fleettools v0.81.0 // indirect
 	github.com/go-freedesktop/gvfs v0.1.1 // indirect
 	github.com/go-freedesktop/secretservice v0.4.0 // indirect
@@ -48,7 +50,7 @@ require (
 	github.com/go-macos/netfs v0.1.0 // indirect
 	github.com/go-tpm2/common v0.3.0 // indirect
 	github.com/go-volumes/gpt v0.3.0 // indirect
-	github.com/go-volumes/safeio v0.0.0-20261101001828-0e1734761f39 // indirect
+	github.com/go-volumes/safeio v0.1.1 // indirect
 	github.com/hashicorp/go-uuid v1.0.3 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jcmturner/aescts/v2 v2.0.0 // indirect
@@ -57,6 +59,7 @@ require (
 	github.com/jcmturner/goidentity/v6 v6.0.1 // indirect
 	github.com/jcmturner/gokrb5/v8 v8.4.4 // indirect
 	github.com/jcmturner/rpc/v2 v2.0.3 // indirect
+	github.com/quic-go/quic-go v0.64.1 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	golang.org/x/net v0.62.0 // indirect
 )

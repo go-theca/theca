@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.35.0
+
+- **The share is now go-fileshare/localshare.** The generic half of `share` (the random account
+  per share, the loopback-only address policy, signing always and signing plus encryption
+  beyond loopback, the mount through automount, the ordered stop: unmount, server, filesystem)
+  lives in `github.com/go-fileshare/localshare` v0.1.1, where any program that holds an image can
+  link it. `share` keeps its API (`Start`, `Options`, `Format`, `CheckAddr`, `ErrNoFilesystem`,
+  `UserPrefix`, and the methods of `Share`) as a thin wrapper, so `cmd/theca` and the GUI are
+  unchanged; the container stays in theca, which closes it after `Stop`. `share/share.go`
+  goes from 313 to 157 lines (the server, account and lifecycle code is gone).
+- **`theca.Device(c)`** lends a container as a `volume.Borrowed` (read, write, size, sync, and no
+  `Close`): what the share borrows, so it cannot close or wipe the container.
+- **A client's flush now reaches the container** (go-filesystems/exfat v0.8.0 forwards a flush to
+  the device's `Sync`): closing a file in the file manager commits the container, besides the
+  periodic commit. It is slower on many small files and truthful about durability; the timing
+  has not been measured yet (the machine was under load), see the README.
+- **Live measurement.** `TestLiveRepeatedNetworkMounts` (10 real network mounts, signing and
+  encryption required, a new account each time) passed 10/10 on macOS. 
+  `TestLiveSeveralContainersMountedAtOnce` is NOT yet measured on this branch nor on main: the
+  Keychain refused the access (OSStatus -128) without a person at the Mac, and the one run that
+  got three containers mounted stopped at "mt-b is closed but /Volumes/theca is still there"
+  with no baseline to compare against.
+- The share's password still reaches `cmd/theca` as a `string` (`Share.Password`), as before; the
+  localshare side holds it as bytes and wipes them.
+
 ## v0.34.0
 
 - **`serve --credentials-to REF`: the share's account goes to the OS secret store, not to a file.**

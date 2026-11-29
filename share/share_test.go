@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,9 +14,7 @@ import (
 	"time"
 
 	smb2 "github.com/cloudsoda/go-smb2"
-	"github.com/go-fileshare/automount"
 	exfat "github.com/go-filesystems/exfat"
-	"github.com/go-filesystems/smb"
 
 	"github.com/go-theca/theca"
 	"github.com/go-theca/theca/internal/kdf"
@@ -82,6 +79,9 @@ func TestFormat(t *testing.T) {
 func opts() Options {
 	return Options{Addr: "127.0.0.1:0", Name: "theca", Sync: 10 * time.Millisecond}
 }
+
+// userRE is what an account name looks like: the prefix and 8 base32 characters.
+var userRE = regexp.MustCompile(`^theca-[a-z2-7]{8}$`)
 
 func TestStartStop(t *testing.T) {
 	c := newContainer(t, true)
@@ -161,7 +161,7 @@ func TestStartRefusals(t *testing.T) {
 			s.Stop()
 			t.Errorf("%s: accepted", name)
 		}
-		if name == "raw volume" && !errors.Is(err, ErrNoFilesystem) {
+		if name == "raw volume" && (!errors.Is(err, ErrNoFilesystem) || !strings.HasPrefix(err.Error(), "the container holds no exFAT filesystem: ")) {
 			t.Errorf("raw volume: %v", err)
 		}
 	}
@@ -191,31 +191,15 @@ func TestStartRefusals(t *testing.T) {
 	}
 }
 
-func TestLocalHost(t *testing.T) {
-	for _, c := range []struct {
-		in   net.Addr
-		want string
-	}{
-		{&net.TCPAddr{IP: net.IPv4zero, Port: 4455}, "127.0.0.1:4455"},
-		{&net.TCPAddr{IP: net.IPv6unspecified, Port: 4455}, "127.0.0.1:4455"},
-		{&net.TCPAddr{IP: net.IPv4(192, 0, 2, 7), Port: 4455}, "192.0.2.7:4455"},
-		{&net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 4455}, "127.0.0.1:4455"},
-		{&net.UnixAddr{Name: "sock", Net: "unix"}, "sock"},
-	} {
-		if got := localHost(c.in); got != c.want {
-			t.Errorf("localHost(%v) = %q, want %q", c.in, got, c.want)
-		}
-	}
-}
-
-// dial opens an SMB session to the share as a client that is not ours.
-func dial(t *testing.T, s *Share, dialect uint16, signing bool) (*smb2.Share, error) {
+// dial opens an SMB session to the share as a client that is not ours, with the
+// given account.
+func dial(t *testing.T, s *Share, user, password string, dialect uint16) (*smb2.Share, error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	d := &smb2.Dialer{
-		Negotiator: smb2.Negotiator{SpecifiedDialect: dialect, RequireMessageSigning: signing},
-		Initiator:  &smb2.NTLMInitiator{User: s.User(), Password: s.Password()},
+		Negotiator: smb2.Negotiator{SpecifiedDialect: dialect},
+		Initiator:  &smb2.NTLMInitiator{User: user, Password: password},
 	}
 	sess, err := d.Dial(ctx, strings.TrimSuffix(strings.TrimPrefix(s.URL(), "smb://"), "/theca"))
 	if err != nil {
@@ -240,7 +224,7 @@ func TestNetworkRequiresSigningAndEncryption(t *testing.T) {
 		t.Fatalf("Addr %q, URL %q", s.Addr(), s.URL())
 	}
 	// 3.1.1, the client does not ask for signing: the server insists.
-	fs, err := dial(t, s, 0x0311, false)
+	fs, err := dial(t, s, s.User(), s.Password(), 0x0311)
 	if err != nil {
 		t.Fatalf("a signing, encrypting client was refused: %v", err)
 	}
@@ -252,14 +236,13 @@ func TestNetworkRequiresSigningAndEncryption(t *testing.T) {
 	}
 	fs.Umount()
 	// 2.1 cannot encrypt: refused at the session or at the tree connect.
-	if fs, err := dial(t, s, 0x0210, false); err == nil {
+	if fs, err := dial(t, s, s.User(), s.Password(), 0x0210); err == nil {
 		fs.Umount()
 		t.Fatal("a client that cannot encrypt reached the share")
 	}
 }
 
-// On loopback signing is required (audit L9) and nothing more: encryption is
-// not imposed, so a 2.1 client that signs is served.
+// On loopback encryption is not imposed: a 2.1 client is served.
 func TestLoopbackRequiresSigningOnly(t *testing.T) {
 	c := newContainer(t, true)
 	s, err := Start(context.Background(), c, opts())
@@ -267,11 +250,8 @@ func TestLoopbackRequiresSigningOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Stop()
-	if !s.srv.RequireSigning || s.srv.EncryptData {
-		t.Fatalf("RequireSigning %v, EncryptData %v on loopback", s.srv.RequireSigning, s.srv.EncryptData)
-	}
 	for _, dialect := range []uint16{0x0210, 0x0302, 0x0311} {
-		fs, err := dial(t, s, dialect, false)
+		fs, err := dial(t, s, s.User(), s.Password(), dialect)
 		if err != nil {
 			t.Fatalf("dialect %#x: a loopback client was refused: %v", dialect, err)
 		}
@@ -282,162 +262,31 @@ func TestLoopbackRequiresSigningOnly(t *testing.T) {
 	}
 }
 
-func TestShareEndsOnAFailure(t *testing.T) {
+// A commit that fails ends the share and reports it: the container is closed
+// under it, so the next tick's Sync is refused.
+func TestShareEndsWhenTheCommitFails(t *testing.T) {
 	c := newContainer(t, true)
-	boom := errors.New("boom")
-
-	// The commit failing ends the share and reports it.
-	saved := syncContainer
-	t.Cleanup(func() { syncContainer = saved })
-	syncContainer = func(*theca.Container) error { return boom }
 	s, err := Start(context.Background(), c, opts())
 	if err != nil {
 		t.Fatal(err)
 	}
-	<-s.Done()
-	if !errors.Is(s.Err(), boom) || !errors.Is(s.Stop(), boom) {
-		t.Fatalf("sync failure: Err %v", s.Err())
-	}
-	syncContainer = saved
-
-	// The server failing ends it too.
-	savedServe := serveSMB
-	t.Cleanup(func() { serveSMB = savedServe })
-	serveSMB = func(*smb.Server, net.Listener) error { return boom }
-	s, err = Start(context.Background(), c, opts())
-	if err != nil {
+	if err := c.Close(); err != nil {
 		t.Fatal(err)
 	}
-	<-s.Done()
-	if !errors.Is(s.Err(), boom) || !errors.Is(s.Stop(), boom) {
-		t.Fatalf("server failure: Err %v", s.Err())
+	select {
+	case <-s.Done():
+	case <-time.After(10 * time.Second):
+		t.Fatal("the share outlived a failing commit")
 	}
-	serveSMB = savedServe
-
-	// The context ending ends it, with no error.
-	ctx, cancel := context.WithCancel(context.Background())
-	s, err = Start(ctx, c, opts())
-	if err != nil {
-		t.Fatal(err)
+	if s.Err() == nil {
+		t.Fatal("no error after a failing commit")
 	}
-	cancel()
-	<-s.Done()
-	if s.Err() != nil || s.Stop() != nil {
-		t.Fatalf("context end: %v", s.Err())
-	}
+	s.Stop()
 }
-
-// fakeMount records what Start asked of the OS mount.
-type fakeMount struct {
-	url, user string
-	pwLen     int
-	unmounted bool
-	unmountTo error
-}
-
-func (m *fakeMount) Path() string { return "/Volumes/theca" }
-func (m *fakeMount) Unmount(ctx context.Context) error {
-	if ctx.Err() != nil {
-		return ctx.Err() // a stopped context must not reach the unmount
-	}
-	if _, ok := ctx.Deadline(); !ok {
-		return errors.New("unmount has no deadline")
-	}
-	m.unmounted = true
-	return m.unmountTo
-}
-
-func withFakeMount(t *testing.T, fm *fakeMount, mountErr error) {
-	t.Helper()
-	saved := mountShare
-	t.Cleanup(func() { mountShare = saved })
-	mountShare = func(ctx context.Context, u *url.URL, user, password string) (mounted, error) {
-		fm.url, fm.user, fm.pwLen = u.String(), user, len(password)
-		if mountErr != nil {
-			return nil, mountErr
-		}
-		return fm, nil
-	}
-}
-
-func TestMount(t *testing.T) {
-	c := newContainer(t, true)
-	fm := &fakeMount{}
-	withFakeMount(t, fm, nil)
-	o := opts()
-	o.Mount = true
-	ctx, cancel := context.WithCancel(context.Background())
-	s, err := Start(ctx, c, o)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s.MountPath() != "/Volumes/theca" {
-		t.Fatalf("MountPath %q", s.MountPath())
-	}
-	time.Sleep(30 * time.Millisecond)
-	cancel() // the stop context is cancelled, the unmount must still run
-	if err := s.Stop(); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(fm.url, "smb://127.0.0.1:") || !strings.HasSuffix(fm.url, "/theca") || fm.user != s.User() || !userRE.MatchString(fm.user) || fm.pwLen < 30 {
-		t.Fatalf("mounted %q as %q (password %d chars)", fm.url, fm.user, fm.pwLen)
-	}
-	if !fm.unmounted {
-		t.Fatal("not unmounted at Stop")
-	}
-}
-
-func TestMountFailures(t *testing.T) {
-	c := newContainer(t, true)
-	boom := errors.New("boom")
-	o := opts()
-	o.Mount = true
-
-	// A mount that fails leaves nothing running and says so.
-	withFakeMount(t, &fakeMount{}, boom)
-	s, err := Start(context.Background(), c, o)
-	if s != nil || !errors.Is(err, boom) || !strings.Contains(err.Error(), "mounting smb://127.0.0.1:") {
-		t.Fatalf("mount failure: %v %v", s, err)
-	}
-
-	// An unmount that fails is reported, and the filesystem is still closed.
-	withFakeMount(t, &fakeMount{unmountTo: boom}, nil)
-	s, err = Start(context.Background(), c, o)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Stop(); !errors.Is(err, boom) || !strings.Contains(err.Error(), "unmounting /Volumes/theca") {
-		t.Fatalf("unmount failure: %v", err)
-	}
-}
-
-func TestMountShareDefault(t *testing.T) {
-	// The real seam reaches automount: a URL it refuses comes back as an
-	// error and a nil interface, never a typed nil.
-	m, err := mountShare(context.Background(), &url.URL{Scheme: "http", Host: "127.0.0.1:1", Path: "/x"}, "u", "p")
-	if err == nil || m != nil {
-		t.Fatalf("http URL: %v %v", m, err)
-	}
-	if m, err := asMounted(&automount.Mounted{}, nil); err != nil || m == nil {
-		t.Fatalf("asMounted: %v %v", m, err)
-	}
-}
-
-// userRE is what an account name looks like: the prefix and 8 base32 characters.
-var userRE = regexp.MustCompile(`^theca-[a-z2-7]{8}$`)
 
 // Every share has its own account name: macOS replays a stale credential for a
 // fixed name on 127.0.0.1 and fails the second mount with errno 80.
 func TestEveryShareHasItsOwnAccountName(t *testing.T) {
-	seen := map[string]bool{}
-	for i := 0; i < 50; i++ {
-		u := newUser()
-		if !userRE.MatchString(u) || seen[u] {
-			t.Fatalf("name %q (a repeat: %v)", u, seen[u])
-		}
-		seen[u] = true
-	}
-	// And a running share serves exactly its own name, not the prefix alone.
 	c := newContainer(t, true)
 	s1, err := Start(context.Background(), c, opts())
 	if err != nil {
@@ -450,14 +299,13 @@ func TestEveryShareHasItsOwnAccountName(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s2.Stop()
-	if u1 == s2.User() {
-		t.Fatalf("two shares both named %q", u1)
+	if u1 == s2.User() || !userRE.MatchString(u1) || !userRE.MatchString(s2.User()) {
+		t.Fatalf("two shares named %q and %q", u1, s2.User())
 	}
-	if _, err := dial(t, s2, 0x0311, false); err != nil {
+	if _, err := dial(t, s2, s2.User(), s2.Password(), 0x0311); err != nil {
 		t.Fatalf("its own name does not log in: %v", err)
 	}
-	other := &Share{user: u1, password: s2.Password(), url: s2.URL()}
-	if _, err := dial(t, other, 0x0311, false); err == nil {
+	if _, err := dial(t, s2, u1, s2.Password(), 0x0311); err == nil {
 		t.Fatal("another share's account name logged in")
 	}
 }
@@ -505,7 +353,7 @@ func TestFirstWriteOf64KiB(t *testing.T) {
 		data[i] = byte(i * 7)
 	}
 	for _, dialect := range []uint16{0x0210, 0x0302, 0x0311} {
-		fs, err := dial(t, s, dialect, false)
+		fs, err := dial(t, s, s.User(), s.Password(), dialect)
 		if err != nil {
 			t.Fatalf("dialect %#x: %v", dialect, err)
 		}

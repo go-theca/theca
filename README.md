@@ -243,7 +243,9 @@ theca serve vault.theca --credentials-to keychain:theca/serve   # or: hand the a
   (go-filesystems/exfat `FormatImage`). No decrypted copy is ever written to
   disk.
 - `serve` unlocks the container and serves its exFAT over SMB (2.1 to 3.1.1,
-  signed) using go-filesystems/smb. The server REQUIRES message signing on
+  signed) using go-filesystems/smb, through go-fileshare/localshare (the
+  generic share: account, address policy, signing, mount, ordered stop; theca
+  keeps the container and lends it as a `theca.Device`). The server REQUIRES message signing on
   loopback too (`RequireSigning`), not only beyond it: a session that does not
   sign is refused.
   - It listens on a **loopback address only** by default: the data is
