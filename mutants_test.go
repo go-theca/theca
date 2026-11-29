@@ -47,7 +47,17 @@ func (r *flakyRand) Read(p []byte) (int, error) {
 	if r.calls == r.failAt {
 		return 0, errFlaky
 	}
-	return rand.Read(p)
+	// The bytes depend only on the call number, so a replay with failAt = k
+	// draws exactly what the counting run drew: slot selection rejects some
+	// draws, and a fresh random stream made "read 6 of 6" a read that the
+	// replay sometimes never reached (the test failed about one run in four).
+	for i := range p {
+		x := uint64(r.calls)<<8 + uint64(i) + 0x9e3779b97f4a7c15
+		x = (x ^ x>>30) * 0xbf58476d1ce4e5b9
+		x = (x ^ x>>27) * 0x94d049bb133111eb
+		p[i] = byte(x ^ x>>31)
+	}
+	return len(p), nil
 }
 
 // shotFile fails exactly the failAt-th WriteAt (1-based, counted from
