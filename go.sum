@@ -19,6 +19,8 @@ github.com/go-authn/harden v0.3.0 h1:KripIm2WdN0gUfwuw7N16i93zDe59w59fhmo80eCMt4
 github.com/go-authn/harden v0.3.0/go.mod h1:sceLxhnMHtExHEp9bU8XHKCw2fp+WFjh6Ri6Yxu2aVA=
 github.com/go-authn/secretsource v0.12.1 h1:kGNdcYjijaNK33gSNgcggHW1aytXFAOpc7APhnDhino=
 github.com/go-authn/secretsource v0.12.1/go.mod h1:59e2lgmXt36JIyrCjlYjLG5BYG+umxYJSAmHb5J+gfk=
+github.com/go-desktop/sessionwatch v0.1.0 h1:rCOpUbHxC33Pe41F/pg38EIrCfmyjhNXmOZpPf+Q7cI=
+github.com/go-desktop/sessionwatch v0.1.0/go.mod h1:K/yUGMyCQHG95W/i31ZLlyqQUaDf2NqUm+KlbjeyC8g=
 github.com/go-encryptions/argon2 v0.1.0 h1:yBY2J+iy8ySMwnAFe4phqx9horyqzbWu2VuPOtpLDwk=
 github.com/go-encryptions/argon2 v0.1.0/go.mod h1:Ow9whh1fllz67dc33JWcDIklhBhAObqll0gBMFTSKeg=
 github.com/go-encryptions/ctr v0.1.1 h1:UAvH45xiG9ifBTt4mE5PNrHWnTY5kBVZ4OyThBPr/94=
@@ -47,6 +49,8 @@ github.com/go-fleettools/fleettools v0.81.0 h1:UnMflmNw5b82Z+7Ums7UVaW5RrGuACCVm
 github.com/go-fleettools/fleettools v0.81.0/go.mod h1:y/o3p2HZAvto9J5G5gtPxhN45zgvaYFAXCY9RCK/lQw=
 github.com/go-freedesktop/gvfs v0.1.1 h1:mzp3qJq9qucK3eFeJMLuImpbXlS/cgxP41wnHBEIcpc=
 github.com/go-freedesktop/gvfs v0.1.1/go.mod h1:/2thANqVEah4mNw2WYi9oSTwjI2+GBLpxcXyikC+Ers=
+github.com/go-freedesktop/logind v0.1.0 h1:CZdTI8Ad2e+yOEcEZwhduShdeRztdHQ8HTC29oND4b8=
+github.com/go-freedesktop/logind v0.1.0/go.mod h1:IfH39C4GqyOn/vfpEMwtjXerHn20xl36aqXrJXND2Mc=
 github.com/go-freedesktop/secretservice v0.4.0 h1:PV2fLZ/ZsL2R5T6CMBOQ/5lmwP73rUJ1PN0FG6v5gQ0=
 github.com/go-freedesktop/secretservice v0.4.0/go.mod h1:JQ2M/y+g4Img7KM2bleUTz2EruH9fpkJ4GHqQpYVAMo=
 github.com/go-gnulinux/fido v0.6.0 h1:NPCWE86c8dCIcgwNjOzdYfLCBJhoYVScD0USEG47LKY=
@@ -63,6 +67,8 @@ github.com/go-macos/objc v0.13.0 h1:c7dvIpoHa94F8LSol0fXuf58nv++vwen9Z89jEfxAWw=
 github.com/go-macos/objc v0.13.0/go.mod h1:ao+SmTFBrkZdP+488hFTrSFvCtJ36McKKhNNOlcFXrQ=
 github.com/go-macos/sessionwatch v0.1.0 h1:UrvdVYySgeJ8lW29cKPSiUE3znOf17M7yidMcFCvFBk=
 github.com/go-macos/sessionwatch v0.1.0/go.mod h1:ahjQvaazYSGX7yOFJ2kDDAiwULqZg4HCJFCE8gEI+Wk=
+github.com/go-mswin/sessionwatch v0.1.0 h1:hjK1k1vf2xDEGGJv9ZOLExqtkUgJ8tcYIKrQ73jv9jg=
+github.com/go-mswin/sessionwatch v0.1.0/go.mod h1:EKGmxh9Un4jrGTaOfycC13sDRcEiOB2CXrbt6CAr3/I=
 github.com/go-mswin/webauthn v0.5.0 h1:3Xiqe7ksxsUgcr+q65LF5SmuMyEW1/In99PeqNGD2Ig=
 github.com/go-mswin/webauthn v0.5.0/go.mod h1:LEZGuO/qLKre7TsDBmgcILgZAsEffhZpjV7TQqzoJpc=
 github.com/go-mswin/win32 v0.7.0 h1:f4zB7/7NhRQ9XTsH20pe0ogcFTgpOvq358WHHn2Mi3Y=
