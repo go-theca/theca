@@ -5,11 +5,11 @@ package session
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
 	"time"
 
 	"github.com/Microsoft/go-winio"
+	"github.com/go-authn/peercred"
 	"golang.org/x/sys/windows"
 )
 
@@ -83,24 +83,4 @@ func authorize(c net.Conn) error {
 }
 
 // clientSID is the string SID of the process at the other end of a pipe.
-func clientSID(pipe uintptr) (string, error) {
-	var pid uint32
-	if err := windows.GetNamedPipeClientProcessId(windows.Handle(pipe), &pid); err != nil {
-		return "", fmt.Errorf("GetNamedPipeClientProcessId: %w", err)
-	}
-	p, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-	if err != nil {
-		return "", fmt.Errorf("OpenProcess: %w", err)
-	}
-	defer windows.CloseHandle(p)
-	var tok windows.Token
-	if err := windows.OpenProcessToken(p, windows.TOKEN_QUERY, &tok); err != nil {
-		return "", fmt.Errorf("OpenProcessToken: %w", err)
-	}
-	defer tok.Close()
-	u, err := tok.GetTokenUser()
-	if err != nil {
-		return "", errors.Join(errors.New("GetTokenUser"), err)
-	}
-	return u.User.Sid.String(), nil
-}
+func clientSID(pipe uintptr) (string, error) { return peercred.ClientSID(pipe) }

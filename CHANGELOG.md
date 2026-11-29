@@ -10,6 +10,16 @@
   closed. Unlock and resume events are filtered out in `cmd/theca` (`departures`), since only
   departures matter to the daemon.
 
+## v0.35.1
+
+- **The peer lookup is go-authn/peercred.** `session` no longer carries its own
+  `SO_PEERCRED` / `LOCAL_PEERCRED` code (`peer_linux.go`, `peer_darwin.go`, `peer_otherunix.go`)
+  nor the Windows named-pipe client SID code: both are `github.com/go-authn/peercred` v0.1.0,
+  shared with go-fileshare/fileshare. The session is refused on every failed lookup, as before;
+  the lookup is now the stricter one (macOS refuses an `xucred` of another version or with no
+  group, Linux refuses the `(uid_t)-1` answer of an unconnected socket) and FreeBSD answers
+  instead of refusing.
+
 ## v0.35.0
 
 - **The share is now go-fileshare/localshare.** The generic half of `share` (the random account
