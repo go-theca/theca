@@ -83,6 +83,7 @@ func TestServeCredentialsToFailures(t *testing.T) {
 	vault(t, "keychain:theca/serve")
 	refs := deleter(t, nil)
 	fs := &fakeShare{done: make(chan struct{})}
+	close(fs.done) // were the failure ignored, serve would return instead of waiting forever
 	withFakeShare(t, fs, nil)
 	r := runCtx(context.Background(), args...)
 	if r.e == nil || !strings.Contains(r.e.Error(), "manager locked") || !fs.stopped {
@@ -95,6 +96,7 @@ func TestServeCredentialsToFailures(t *testing.T) {
 	// ... and a failing cleanup is reported with it.
 	refs = deleter(t, errors.New("keychain denied"))
 	fs = &fakeShare{done: make(chan struct{})}
+	close(fs.done)
 	withFakeShare(t, fs, nil)
 	r = runCtx(context.Background(), args...)
 	if r.e == nil || !strings.Contains(r.e.Error(), "manager locked") || !strings.Contains(r.e.Error(), "keychain denied") {
@@ -109,6 +111,7 @@ func TestServeCredentialsToFailures(t *testing.T) {
 	}
 	refs = deleter(t, nil)
 	fs = &fakeShare{done: make(chan struct{})}
+	close(fs.done)
 	withFakeShare(t, fs, nil)
 	r = runCtx(context.Background(), args...)
 	if !errors.Is(r.e, secretsource.ErrExists) || !strings.Contains(r.e.Error(), "delete it, or give another reference") || !fs.stopped || len(*refs) != 0 {
