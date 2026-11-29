@@ -44,8 +44,8 @@ func SocketPath(name string) (string, error) {
 	return p, nil
 }
 
-// peerUID returns the user ID on the other end of c; replaced by tests, and
-// by platform files. It lives in peer_*.go.
+// peerUID returns the user ID on the other end of c; replaced by tests. The
+// lookup is peer_unix.go's.
 var peerUID = peerUIDOf
 
 var getuid = os.Getuid

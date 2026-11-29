@@ -3,25 +3,15 @@
 package session
 
 import (
-	"errors"
 	"net"
+
+	"github.com/go-authn/peercred"
 )
 
-// getPeerUID asks the kernel for the user ID of the process at the other end of
-// the socket fd (peer_linux.go, peer_darwin.go); tests replace it.
-var getPeerUID = getPeerUIDOS
-
-// peerUIDOf is the user ID of the process at the other end of c.
+// peerUIDOf is the user ID of the process at the other end of c, as the kernel
+// recorded it (github.com/go-authn/peercred: SO_PEERCRED, LOCAL_PEERCRED). Any
+// failed or unsupported lookup is an error, and authorize refuses on an error.
 func peerUIDOf(c net.Conn) (int, error) {
-	uc, ok := c.(*net.UnixConn)
-	if !ok {
-		return 0, errors.New("session: not a Unix socket")
-	}
-	raw, _ := uc.SyscallConn() // fails only on a nil conn, which the type check above excludes
-	uid := -1
-	var gerr error
-	if err := raw.Control(func(fd uintptr) { uid, gerr = getPeerUID(int(fd)) }); err != nil {
-		return 0, err
-	}
-	return uid, gerr
+	uid, err := peercred.UID(c)
+	return int(uid), err
 }

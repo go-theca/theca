@@ -275,9 +275,9 @@ func TestPeerRefused(t *testing.T) {
 	// the test writes them.
 	for name, set := range map[string]func(){
 		"other user": func() { getuid = func() int { return os.Getuid() + 1 } },
-		"no creds":   func() { getPeerUID = func(int) (int, error) { return -1, errors.New("no creds") } },
+		"no creds":   func() { peerUID = func(net.Conn) (int, error) { return -1, errors.New("no creds") } },
 	} {
-		oldU, oldP := getuid, getPeerUID
+		oldU, oldP := getuid, peerUID
 		set()
 		h := &fakeHandler{}
 		_, p := start(t, h)
@@ -287,13 +287,7 @@ func TestPeerRefused(t *testing.T) {
 		if h.closed.Load() != 0 {
 			t.Fatalf("%s: refused peer closed the container", name)
 		}
-		t.Cleanup(func() { getuid, getPeerUID = oldU, oldP })
-	}
-}
-
-func TestPeerOSError(t *testing.T) {
-	if _, err := getPeerUIDOS(-1); err == nil {
-		t.Fatal("bad fd accepted")
+		t.Cleanup(func() { getuid, peerUID = oldU, oldP })
 	}
 }
 
