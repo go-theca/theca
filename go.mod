@@ -14,7 +14,7 @@ require (
 	github.com/go-encryptions/argon2 v0.1.0
 	github.com/go-encryptions/ctr v0.1.1
 	github.com/go-encryptions/hmac v0.1.0
-	github.com/go-fileshare/localshare v0.1.1
+	github.com/go-fileshare/localshare v0.2.0
 	github.com/go-filesystems/exfat v0.8.0
 	github.com/go-gnulinux/fido v0.6.0
 	github.com/go-macos/fido v0.6.0
@@ -36,7 +36,7 @@ require (
 	github.com/cloudsoda/sddl v0.0.0-20261105185302-1c8f96799263 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/geoffgarside/ber v1.1.0 // indirect
-	github.com/go-fileshare/automount v0.1.2 // indirect
+	github.com/go-fileshare/automount v0.2.0 // indirect
 	github.com/go-filesystems/hostcopy v0.1.0 // indirect
 	github.com/go-filesystems/inflight v0.6.0 // indirect
 	github.com/go-filesystems/interface v0.6.0 // indirect
@@ -50,7 +50,7 @@ require (
 	github.com/go-macos/netfs v0.1.0 // indirect
 	github.com/go-macos/sessionwatch v0.1.0 // indirect
 	github.com/go-mswin/sessionwatch v0.1.0 // indirect
-	github.com/go-mswin/win32 v0.7.0 // indirect
+	github.com/go-mswin/win32 v0.8.0 // indirect
 	github.com/go-tpm2/common v0.3.0 // indirect
 	github.com/go-volumes/gpt v0.3.0 // indirect
 	github.com/go-volumes/safeio v0.1.1 // indirect

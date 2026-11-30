@@ -81,7 +81,9 @@ func TestShareCost(t *testing.T) {
 				t.Fatal(err)
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-			d := &smb2.Dialer{Initiator: &smb2.NTLMInitiator{User: s.User(), Password: s.Password()}}
+			var pw string // the SMB client wants a string; a test may
+			s.RevealPassword(func(b []byte) { pw = string(b) })
+			d := &smb2.Dialer{Initiator: &smb2.NTLMInitiator{User: s.User(), Password: pw}}
 			sess, err := d.Dial(ctx, strings.TrimSuffix(strings.TrimPrefix(s.URL(), "smb://"), "/theca"))
 			if err != nil {
 				t.Fatal(err)

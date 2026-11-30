@@ -205,13 +205,13 @@ type fakeShare struct {
 	stopped bool
 }
 
-func (f *fakeShare) Addr() string          { return "0.0.0.0:4455" }
-func (f *fakeShare) URL() string           { return "smb://127.0.0.1:1/theca" }
-func (f *fakeShare) User() string          { return "theca" }
-func (f *fakeShare) Password() string      { return "secret" }
-func (f *fakeShare) MountPath() string     { return f.mount }
-func (f *fakeShare) Done() <-chan struct{} { return f.done }
-func (f *fakeShare) Stop() error           { f.stopped = true; return f.stopErr }
+func (f *fakeShare) Addr() string                   { return "0.0.0.0:4455" }
+func (f *fakeShare) URL() string                    { return "smb://127.0.0.1:1/theca" }
+func (f *fakeShare) User() string                   { return "theca" }
+func (f *fakeShare) RevealPassword(fn func([]byte)) { fn([]byte("secret")) }
+func (f *fakeShare) MountPath() string              { return f.mount }
+func (f *fakeShare) Done() <-chan struct{}          { return f.done }
+func (f *fakeShare) Stop() error                    { f.stopped = true; return f.stopErr }
 
 func withFakeShare(t *testing.T, fs *fakeShare, startErr error) {
 	t.Helper()

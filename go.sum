@@ -29,10 +29,10 @@ github.com/go-encryptions/ctr v0.1.1 h1:UAvH45xiG9ifBTt4mE5PNrHWnTY5kBVZ4OyThBPr
 github.com/go-encryptions/ctr v0.1.1/go.mod h1:b8rtXIzdVWDrBNPYVTeLl6JHeXAg1U4kLqRfIjGamdY=
 github.com/go-encryptions/hmac v0.1.0 h1:UNlHdrnKQ83bgYK/QbAmawkaedE0fz9oVqa9spmZaRo=
 github.com/go-encryptions/hmac v0.1.0/go.mod h1:ZVYztBfG5q/Bh9ITfw+CpgXM5Zrj2SV4TelafA5KT90=
-github.com/go-fileshare/automount v0.1.2 h1:/XNZhJvkLdCE2hdQky2QVL4jp6LsAE8vPDa/sGAL49Y=
-github.com/go-fileshare/automount v0.1.2/go.mod h1:5Shh64ihIDXkx0vxRRqFTIKp9DRw47wYd97amJzZHBI=
-github.com/go-fileshare/localshare v0.1.1 h1:q9boR2bgsvvtTCt3yRNPjWZLivbZHqz48DStUcNhyu8=
-github.com/go-fileshare/localshare v0.1.1/go.mod h1:8w2u7c+NdNPyphAFrL4dMlIL0SX6oiNHC7rmyWX9aDU=
+github.com/go-fileshare/automount v0.2.0 h1:spOA3osQJ+s5x5k6ytb6X7KZIcfL4LCQfOXkBMinQcg=
+github.com/go-fileshare/automount v0.2.0/go.mod h1:/43/mim8qEEKEmAsXgid4l8xRP90WStit02xzsTWRuE=
+github.com/go-fileshare/localshare v0.2.0 h1:mwbU9BT9nXGqZHMqeHEE6MK+LPoSVP7lU/vHcgWa3cM=
+github.com/go-fileshare/localshare v0.2.0/go.mod h1:XxstZRGK6bFalwFyEC1vS5YDA88bBuqUyx/vFkX7hhU=
 github.com/go-filesystems/exfat v0.8.0 h1:HcTvyOEOYW+Omk80b7eUX6hZrz+Qju1nJldEYA1a8yc=
 github.com/go-filesystems/exfat v0.8.0/go.mod h1:/i/dFyvtTDg3N9OYOfcMorEk6ILWrDwQ4siwW3w9GiU=
 github.com/go-filesystems/go-smb2 v0.1.1 h1:Zs3iUWdWYkFRtaR65d7qCaIFSKLjldzAXd3bAU//isc=
@@ -73,8 +73,8 @@ github.com/go-mswin/sessionwatch v0.1.0 h1:hjK1k1vf2xDEGGJv9ZOLExqtkUgJ8tcYIKrQ7
 github.com/go-mswin/sessionwatch v0.1.0/go.mod h1:EKGmxh9Un4jrGTaOfycC13sDRcEiOB2CXrbt6CAr3/I=
 github.com/go-mswin/webauthn v0.5.0 h1:3Xiqe7ksxsUgcr+q65LF5SmuMyEW1/In99PeqNGD2Ig=
 github.com/go-mswin/webauthn v0.5.0/go.mod h1:LEZGuO/qLKre7TsDBmgcILgZAsEffhZpjV7TQqzoJpc=
-github.com/go-mswin/win32 v0.7.0 h1:f4zB7/7NhRQ9XTsH20pe0ogcFTgpOvq358WHHn2Mi3Y=
-github.com/go-mswin/win32 v0.7.0/go.mod h1:FyPkYOKEmcfiUr+lQLLGcwyN8e7ZpmmdE5T6VD0mWx0=
+github.com/go-mswin/win32 v0.8.0 h1:Zo0SU8v+BkJx5jReVr/gZ+ExFSP5uWkaxaxoeB0LThU=
+github.com/go-mswin/win32 v0.8.0/go.mod h1:FyPkYOKEmcfiUr+lQLLGcwyN8e7ZpmmdE5T6VD0mWx0=
 github.com/go-scikit/refbench v0.3.0 h1:ng9b3FRwOWyarkoHHLar1bs43TWi9TydZeO29Yr9iSw=
 github.com/go-scikit/refbench v0.3.0/go.mod h1:PhJxvLwXiQeKLP2f5ndcb9k5k4PTvU1rSFJ/MKRCrU0=
 github.com/go-tpm2/common v0.3.0 h1:Ay8fA+z4hl6Ldw+IUVEMXEcyqFXWevRDsoSoT2HMGQM=

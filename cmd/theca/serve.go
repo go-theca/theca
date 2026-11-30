@@ -113,7 +113,7 @@ type sharer interface {
 	URL() string
 	Addr() string
 	User() string
-	Password() string
+	RevealPassword(fn func(password []byte))
 	MountPath() string
 	Done() <-chan struct{}
 	Stop() error
@@ -181,17 +181,23 @@ func serveCmd() *cobra.Command {
 				return closeBoth(c, f, err)
 			}
 			if credOut != "" {
-				cr := credentials{URL: sh.URL(), User: sh.User(), Password: sh.Password()}
-				if err := writeCredentials(credOut, cr); err != nil {
+				var err error
+				sh.RevealPassword(func(pw []byte) {
+					// The credentials file format holds a string: this one copy is the
+					// price of the legacy --credentials-out, which is itself deprecated.
+					err = writeCredentials(credOut, credentials{URL: sh.URL(), User: sh.User(), Password: string(pw)})
+				})
+				if err != nil {
 					return closeBoth(c, f, errors.Join(err, sh.Stop()))
 				}
 				defer os.Remove(credOut)
 			}
 			var credDel func() error
 			if credTo != "" {
-				pw := []byte(sh.Password())
-				err := storeCredentials(ctx, credTo, credentials{URL: sh.URL(), User: sh.User()}, pw)
-				clear(pw)
+				var err error
+				sh.RevealPassword(func(pw []byte) {
+					err = storeCredentials(ctx, credTo, credentials{URL: sh.URL(), User: sh.User()}, pw)
+				})
 				if err != nil {
 					// Anything but "already there" may have left a half-written entry.
 					if !errors.Is(err, secretsource.ErrExists) {
