@@ -272,6 +272,9 @@ func TestServeShareFailures(t *testing.T) {
 	fs = &fakeShare{done: make(chan struct{})}
 	withFakeShare(t, fs, nil)
 	existing := secretFile(t, dir, "exists", "x", 0o600)
+	// Bounded: a serve that wrongly carries on would wait on the share forever.
+	bound := time.AfterFunc(3*time.Second, func() { close(fs.done) })
+	defer bound.Stop()
 	r = runCtx(context.Background(), "serve", path, "--password-file", pw, "--credentials-out", existing)
 	if r.e == nil || !fs.stopped {
 		t.Fatalf("credentials exist: %v stopped=%v", r.e, fs.stopped)

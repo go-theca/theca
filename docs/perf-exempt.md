@@ -36,6 +36,8 @@ Read by `refbench` in its CI mode (`cd bench && go test -run TestPerf .`). Every
 - `share.Share.Err`: returns a stored error.
 - `share.Share.MountPath`: returns a stored string.
 - `share.Share.Password`: returns a stored string.
+- `share.Share.Reveal`: asks the operating system to open the mounted folder in the file manager. Bounded by the operating system.
+- `share.Share.RevealPassword`: copies a short stored secret under a lock and wipes the copy.
 - `share.Share.Stop`: closes the listener and unmounts. Bounded by the operating system.
 - `share.Share.URL`: formats a URL from stored fields.
 - `share.Share.User`: returns a stored string.
