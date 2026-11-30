@@ -205,13 +205,13 @@ type fakeShare struct {
 	stopped bool
 }
 
-func (f *fakeShare) Addr() string          { return "0.0.0.0:4455" }
-func (f *fakeShare) URL() string           { return "smb://127.0.0.1:1/theca" }
-func (f *fakeShare) User() string          { return "theca" }
-func (f *fakeShare) Password() string      { return "secret" }
-func (f *fakeShare) MountPath() string     { return f.mount }
-func (f *fakeShare) Done() <-chan struct{} { return f.done }
-func (f *fakeShare) Stop() error           { f.stopped = true; return f.stopErr }
+func (f *fakeShare) Addr() string                   { return "0.0.0.0:4455" }
+func (f *fakeShare) URL() string                    { return "smb://127.0.0.1:1/theca" }
+func (f *fakeShare) User() string                   { return "theca" }
+func (f *fakeShare) RevealPassword(fn func([]byte)) { fn([]byte("secret")) }
+func (f *fakeShare) MountPath() string              { return f.mount }
+func (f *fakeShare) Done() <-chan struct{}          { return f.done }
+func (f *fakeShare) Stop() error                    { f.stopped = true; return f.stopErr }
 
 func withFakeShare(t *testing.T, fs *fakeShare, startErr error) {
 	t.Helper()
@@ -272,6 +272,9 @@ func TestServeShareFailures(t *testing.T) {
 	fs = &fakeShare{done: make(chan struct{})}
 	withFakeShare(t, fs, nil)
 	existing := secretFile(t, dir, "exists", "x", 0o600)
+	// Bounded: a serve that wrongly carries on would wait on the share forever.
+	bound := time.AfterFunc(3*time.Second, func() { close(fs.done) })
+	defer bound.Stop()
 	r = runCtx(context.Background(), "serve", path, "--password-file", pw, "--credentials-out", existing)
 	if r.e == nil || !fs.stopped {
 		t.Fatalf("credentials exist: %v stopped=%v", r.e, fs.stopped)

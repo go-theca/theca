@@ -10,8 +10,9 @@
 //
 // The data is decrypted on its way out, so only a loopback address is served.
 // One random account is drawn per share; its password never leaves the
-// process except to the OS mount service (and to Password, for a caller that
-// must hand it to another client).
+// process except to the OS mount service (and to RevealPassword, which lends a
+// wiped copy, and the deprecated Password, for a caller that must hand it to
+// another client).
 //
 // The package never closes the container: the caller does, after Stop.
 package share
@@ -41,6 +42,10 @@ const serverName = "THECA"
 // ErrNoFilesystem is returned (wrapped) by Start when the container holds no
 // exFAT filesystem.
 var ErrNoFilesystem = errors.New("the container holds no exFAT filesystem")
+
+// ErrNotMounted is returned by Share.Reveal when the share was not mounted or
+// has been stopped.
+var ErrNotMounted = localshare.ErrNotMounted
 
 // Options configures Start.
 type Options struct {
@@ -151,7 +156,21 @@ func Start(ctx context.Context, c *theca.Container, o Options) (*Share, error) {
 	return s, nil
 }
 
+// Reveal opens the mounted share in the operating system's file manager. It
+// returns ErrNotMounted when the share was not started with Options.Mount or
+// has been stopped.
+func (s *Share) Reveal() error { return s.ls.Reveal() }
+
+// RevealPassword calls fn with a copy of the share's password, for a "show
+// password" button. The copy is wiped when fn returns: do not keep it, and
+// convert it to a string only for as long as it is shown. fn is not called
+// after Stop, and Stop waits for a running fn.
+func (s *Share) RevealPassword(fn func(password []byte)) { s.ls.RevealPassword(fn) }
+
 // Password is the share's password. It is a secret: it exists for a caller
 // that hands the account to another client (theca serve --credentials-to).
 // Never show it, log it or put it in an argument.
+//
+// Deprecated: a Go string cannot be wiped. Use RevealPassword, which lends a
+// []byte that is wiped on return. Password is kept for one minor version.
 func (s *Share) Password() string { return s.password }

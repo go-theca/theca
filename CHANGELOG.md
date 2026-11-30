@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.37.0
+
+- **`share.Share` can reveal itself and lend its password as bytes.** `Reveal()` opens the
+  mounted share in the file manager (go-fileshare/localshare v0.2.0, which uses automount
+  v0.2.0; `share.ErrNotMounted` when the share was not mounted or has been stopped).
+  `RevealPassword(func([]byte))` hands the callback a copy of the password and wipes it when the
+  callback returns, so a GUI can show it without keeping a Go string; it is not called after
+  `Stop`, and `Stop` waits for a running callback.
+- **Deprecated: `Share.Password() string`.** A Go string cannot be wiped. It is kept for this
+  minor version and removed in the next one. `serve --credentials-to` and `--credentials-out` now
+  read the password through `RevealPassword` (the `--credentials-out` file format still holds a
+  string).
+
 ## v0.36.0
 
 - **Lock, sleep and shutdown detection is now go-desktop/sessionwatch.** `internal/lockwatch`
