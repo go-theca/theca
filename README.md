@@ -596,8 +596,10 @@ c.Close()      // the caller closes the container, after Stop
 `share.Format(c)` makes a fresh container shareable: it lays exFAT onto the
 volume through the container (what `create --fs exfat` does).
 
-Only a loopback address is served. `Password()` exists to hand the account to
-another client; it is a secret, never to be shown or logged.
+Only a loopback address is served. `RevealPassword(func([]byte))` lends the
+account's password as bytes that are wiped when the callback returns (`Password()
+string` was removed in v0.38.0: a Go string cannot be wiped); it is a secret,
+never to be shown or logged.
 
 ## License
 

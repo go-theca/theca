@@ -90,8 +90,7 @@ func CheckAddr(addr string, network bool) error {
 
 // Share is a running share. Create one with Start; end it with Stop.
 type Share struct {
-	ls       *localshare.Share
-	password string
+	ls *localshare.Share
 }
 
 // URL is the share's address as a client on this machine reaches it, for
@@ -141,10 +140,6 @@ func Start(ctx context.Context, c *theca.Container, o Options) (*Share, error) {
 	ls, err := localshare.ServeDevice(ctx, theca.Device(c), localshare.Options{
 		Addr: o.Addr, Name: o.Name, ServerName: serverName, UserPrefix: UserPrefix,
 		Network: o.Network, Mount: o.Mount, Every: o.Sync,
-		Credential: func(cr localshare.Credential) error {
-			s.password = string(cr.Password)
-			return nil
-		},
 	})
 	if errors.Is(err, localshare.ErrNoFilesystem) {
 		return nil, fmt.Errorf("%w: %w", ErrNoFilesystem, errors.Unwrap(err))
@@ -166,11 +161,3 @@ func (s *Share) Reveal() error { return s.ls.Reveal() }
 // convert it to a string only for as long as it is shown. fn is not called
 // after Stop, and Stop waits for a running fn.
 func (s *Share) RevealPassword(fn func(password []byte)) { s.ls.RevealPassword(fn) }
-
-// Password is the share's password. It is a secret: it exists for a caller
-// that hands the account to another client (theca serve --credentials-to).
-// Never show it, log it or put it in an argument.
-//
-// Deprecated: a Go string cannot be wiped. Use RevealPassword, which lends a
-// []byte that is wiped on return. Password is kept for one minor version.
-func (s *Share) Password() string { return s.password }

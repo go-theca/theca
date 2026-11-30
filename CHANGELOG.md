@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.38.0
+
+- **Removed: `share.Share.Password() string`** (deprecated in v0.37.0). A Go string cannot be
+  wiped; use `RevealPassword(func([]byte))`, which lends a copy that is wiped when the callback
+  returns. The share no longer keeps a string copy of its password. Breaking, hence a minor
+  version below v1.
+- **`serve --credentials-out` stays (deprecated).** Its removal (#90) waits for a Windows
+  backend: secretsource v0.12.1 stores and deletes only through `keychain:`, `secretservice:`,
+  `file:`, `keepassxc:` and `systemd-creds:`, so `--credentials-to` cannot work on Windows yet.
+
 ## v0.37.0
 
 - **`share.Share` can reveal itself and lend its password as bytes.** `Reveal()` opens the
