@@ -8,7 +8,7 @@ require (
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/go-authn/fido v0.17.0
 	github.com/go-authn/harden v0.3.0
-	github.com/go-authn/peercred v0.1.0
+	github.com/go-authn/peercred v0.1.1
 	github.com/go-authn/secretsource v0.12.1
 	github.com/go-desktop/sessionwatch v0.1.0
 	github.com/go-encryptions/argon2 v0.1.2
