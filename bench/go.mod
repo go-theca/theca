@@ -7,7 +7,7 @@ require (
 	github.com/go-encryptions/ctr v0.1.2
 	github.com/go-scikit/refbench v0.4.1
 	github.com/go-theca/theca v0.38.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
