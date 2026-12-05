@@ -8,7 +8,7 @@ require (
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/go-authn/fido v0.17.0
 	github.com/go-authn/harden v0.3.0
-	github.com/go-authn/peercred v0.1.0
+	github.com/go-authn/peercred v0.1.1
 	github.com/go-authn/secretsource v0.12.1
 	github.com/go-desktop/sessionwatch v0.1.0
 	github.com/go-encryptions/argon2 v0.1.2
@@ -27,7 +27,7 @@ require (
 	github.com/go-volumes/interface v0.2.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
 )
@@ -65,5 +65,5 @@ require (
 	github.com/jcmturner/rpc/v2 v2.0.3 // indirect
 	github.com/quic-go/quic-go v0.64.1 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 )
