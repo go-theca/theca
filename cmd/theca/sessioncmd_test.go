@@ -549,6 +549,32 @@ func TestSecretsOf(t *testing.T) {
 	if secretsOf(profile.New("y", "/y")).fido {
 		t.Fatal("key asked of a profile without one")
 	}
+	if secretsOf(profile.New("y", "/y")).uvOnly {
+		t.Fatal("uv-only on by default")
+	}
+	u := profile.New("u", "/u")
+	u.UVOnly = true
+	if s := secretsOf(u); !s.uvOnly || !s.fido {
+		t.Fatalf("uv-only must reach the flags and imply a key: %+v", s)
+	}
+}
+
+// TestProfileAddUVOnly: `profile add --uv-only` stores the key policy, lists
+// it, and refuses a PIN reference beside it.
+func TestProfileAddUVOnly(t *testing.T) {
+	e := newSessionEnv(t)
+	_, path, _ := exfatContainer(t)
+	e.add(t, "fp", path, "--uv-only")
+	b, _ := os.ReadFile(e.store.Path)
+	if !strings.Contains(string(b), "uv-only = true") {
+		t.Fatalf("not stored:\n%s", b)
+	}
+	if r := run(nil, "profile", "list"); r.e != nil || !strings.Contains(r.out, "yes (uv-only)") {
+		t.Fatalf("list: %v %q", r.e, r.out)
+	}
+	if r := run(nil, "profile", "add", "bad", path, "--uv-only", "--pin-from", "keychain:theca/pin"); r.e == nil {
+		t.Fatal("uv-only with --pin-from accepted")
+	}
 }
 
 func TestSpawnDaemon(t *testing.T) {

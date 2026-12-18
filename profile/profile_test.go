@@ -47,6 +47,40 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+// uv-only is written, read back, implies a key, and cannot live beside a PIN
+// reference: the profile would promise a PIN that is never asked.
+func TestUVOnly(t *testing.T) {
+	p := New("fp", "/vault/fp.theca")
+	if p.UsesKey() {
+		t.Fatal("control: a plain profile uses no key")
+	}
+	p.UVOnly = true
+	if !p.UsesKey() {
+		t.Fatal("uv-only implies a key")
+	}
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	data := Marshal(map[string]Profile{"fp": p})
+	if !strings.Contains(string(data), "uv-only = true\n") {
+		t.Fatalf("not written:\n%s", data)
+	}
+	out, err := Parse(data)
+	if err != nil || !reflect.DeepEqual(out["fp"], p) {
+		t.Fatalf("%v got %+v want %+v", err, out["fp"], p)
+	}
+	if strings.Contains(string(Marshal(map[string]Profile{"a": New("a", "/a")})), "uv-only") {
+		t.Fatal("written by default")
+	}
+	if _, err := Parse([]byte("[a]\nfile=\"/x\"\nuv-only = 1\n")); err == nil {
+		t.Fatal("a non-boolean uv-only was accepted")
+	}
+	p.PINFrom = "keychain:theca/pin"
+	if err := p.Validate(); err == nil || !strings.Contains(err.Error(), "uv-only") {
+		t.Fatalf("uv-only with pin-from: %v", err)
+	}
+}
+
 func TestValidate(t *testing.T) {
 	long := strings.Repeat("a", 2000)
 	cases := map[string]func(*Profile){

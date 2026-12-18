@@ -91,7 +91,7 @@ func enrollKeyCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			dev, err := openFIDO(cmd.Context(), s.keyPIN(cmd), s.device)
+			dev, err := openFIDO(cmd.Context(), s.keyPIN(cmd), s.device, s.uvOnly)
 			if err != nil {
 				c.Close()
 				return err
@@ -192,6 +192,7 @@ type secrets struct {
 	pinFile      string
 	pinFrom      string
 	device       string
+	uvOnly       bool
 	tpm          tpmFlags
 }
 
@@ -285,6 +286,9 @@ func (s *secrets) pinFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&s.pinFile, "pin-file", "", "read the security key's PIN from this file (mode 0600 or stricter) instead of the terminal; unused by a key with a fingerprint")
 	cmd.Flags().StringVar(&s.pinFrom, "pin-from", "", "read the security key's PIN"+fromHelp+"; unused by a key with a fingerprint")
 	cmd.MarkFlagsMutuallyExclusive("pin-file", "pin-from")
+	cmd.Flags().BoolVar(&s.uvOnly, "uv-only", false, "fingerprint only: never fall back to the key's PIN (a key without an enrolled fingerprint is refused); a policy of this host, see docs/HARDWARE-KEYS.md 2.2")
+	cmd.MarkFlagsMutuallyExclusive("uv-only", "pin-file")
+	cmd.MarkFlagsMutuallyExclusive("uv-only", "pin-from")
 	deprecateFile(cmd, "pin-file", "pin-from")
 }
 
@@ -310,8 +314,12 @@ type fidoDevice interface {
 
 // openFIDO opens the security key the device ID names (or the one touched,
 // among several); tests replace it.
-var openFIDO = func(ctx context.Context, pin func() ([]byte, error), device string) (fidoDevice, error) {
-	return fido2.Open(ctx, pin, fido2.WithNotice(printNotice), fido2.WithDevice(device))
+var openFIDO = func(ctx context.Context, pin func() ([]byte, error), device string, uvOnly bool) (fidoDevice, error) {
+	opts := []fido2.Option{fido2.WithNotice(printNotice), fido2.WithDevice(device)}
+	if uvOnly {
+		opts = append(opts, fido2.WithUVOnly())
+	}
+	return fido2.Open(ctx, pin, opts...)
 }
 
 // printNotice shows what the key layer does on the person's behalf (a
@@ -339,7 +347,7 @@ func (s *secrets) unlock(cmd *cobra.Command) (theca.Unlock, func(), error) {
 	}
 	if s.fido {
 		var err error
-		if dev, err = openFIDO(cmd.Context(), s.keyPIN(cmd), s.device); err != nil {
+		if dev, err = openFIDO(cmd.Context(), s.keyPIN(cmd), s.device, s.uvOnly); err != nil {
 			return u, wipe, err
 		}
 		u.FIDO = dev

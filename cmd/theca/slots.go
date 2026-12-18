@@ -261,7 +261,7 @@ func (p presented) resolve(cmd *cobra.Command, s *secrets, remove string, rmSet 
 				partners = append(partners, p[k])
 			}
 		}
-		dev, err := openFIDO(cmd.Context(), s.keyPIN(cmd), s.device)
+		dev, err := openFIDO(cmd.Context(), s.keyPIN(cmd), s.device, s.uvOnly)
 		if err != nil {
 			return nil, nil, nil, err
 		}

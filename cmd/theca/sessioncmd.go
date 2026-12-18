@@ -134,6 +134,7 @@ func profileAddCmd() *cobra.Command {
 	f.StringVar(&p.PINFrom, "pin-from", "", "the security key's PIN, same references; unused by a key with a fingerprint")
 	f.StringVar(&p.Device, "device", "", "the security key's `ID` or name (fido list prints them); implies --fido2")
 	f.BoolVar(&p.FIDO2, "fido2", false, "use the attached security key (without naming it)")
+	f.BoolVar(&p.UVOnly, "uv-only", false, "fingerprint only: never fall back to the key's PIN; implies --fido2; a policy of this host, see docs/HARDWARE-KEYS.md 2.2")
 	f.IntVar(&p.Hint, "hint", 0, "Argon2id profile the password was created with: 0, 1 or 2")
 	f.StringVar(&p.Counter, "counter", "", "rollback counter: tpm or empty")
 	f.StringVar(&p.TPMDevice, "tpm-device", "", "TPM device: a path, or unix:SOCKET")
@@ -168,6 +169,9 @@ func profileListCmd() *cobra.Command {
 					key = "yes"
 					if p.Device != "" {
 						key = p.Device
+					}
+					if p.UVOnly {
+						key += " (uv-only)"
 					}
 				}
 				pw := p.PasswordFrom
@@ -323,6 +327,7 @@ func secretsOf(p profile.Profile) secrets {
 		hint:         p.Hint,
 		fido:         p.UsesKey(),
 		device:       p.Device,
+		uvOnly:       p.UVOnly,
 	}
 	s.tpm.counter = p.Counter
 	s.tpm.device = p.TPMDevice

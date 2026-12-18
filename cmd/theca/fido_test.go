@@ -20,6 +20,7 @@ type cliKey struct {
 	pin     func() ([]byte, error)
 	pins    []string
 	device  string // what --device asked for
+	uvOnly  bool   // what --uv-only asked for
 	closed  int
 	failErr error
 	// deriveCreds, when not nil, are the credentials Derive answers from instead
@@ -38,6 +39,9 @@ func (k *cliKey) out(cr []byte, salts [][32]byte) [][]byte {
 }
 
 func (k *cliKey) askPIN() error {
+	if k.uvOnly { // a fingerprint-only opener never asks for the PIN
+		return nil
+	}
 	p, err := k.pin()
 	k.pins = append(k.pins, string(p))
 	clear(p) // the key layer wipes the PIN it was given
@@ -83,7 +87,7 @@ func (k *cliKey) Label() string { return "Test Key (" + k.device + ")" }
 // With no key attached it fails; with one attached and no PIN function it
 // is refused as unusable before any touch is asked. Either way, no gesture.
 func TestTheRealOpenerIsReached(t *testing.T) {
-	if dev, err := openFIDO(context.Background(), nil, ""); err == nil {
+	if dev, err := openFIDO(context.Background(), nil, "", false); err == nil {
 		dev.Close()
 		t.Fatal("a key with no way to ask for its PIN was accepted")
 	}
@@ -94,12 +98,13 @@ func withKey(t *testing.T, k *cliKey, err error) {
 	t.Helper()
 	saved := openFIDO
 	t.Cleanup(func() { openFIDO = saved })
-	openFIDO = func(_ context.Context, pin func() ([]byte, error), device string) (fidoDevice, error) {
+	openFIDO = func(_ context.Context, pin func() ([]byte, error), device string, uvOnly bool) (fidoDevice, error) {
 		if err != nil {
 			return nil, err
 		}
 		k.pin = pin
 		k.device = device
+		k.uvOnly = uvOnly
 		return k, nil
 	}
 }
@@ -128,6 +133,38 @@ func TestTheKeyIsChosenAndNamed(t *testing.T) {
 	k.device = "unset"
 	if r := run(nil, "info", path, "--password-file", pw, "--fido2", "--pin-file", pinFile); r.e != nil || k.device != "" {
 		t.Fatalf("%v device=%q", r.e, k.device)
+	}
+}
+
+// TestUVOnlyReachesTheOpenerAndExcludesThePINSources: --uv-only is passed to
+// the opener by every key command, is off by default, and cannot be combined
+// with a PIN source.
+func TestUVOnlyReachesTheOpenerAndExcludesThePINSources(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "c")
+	pw := secretFile(t, dir, "pw", "correct horse", 0o600)
+	if r := run(nil, "create", path, "--size", "64K", "--password-file", pw); r.e != nil {
+		t.Fatal(r.e, r.err)
+	}
+	pinFile := secretFile(t, dir, "pin", "123456\n", 0o600)
+	k := &cliKey{}
+	withKey(t, k, nil)
+	if r := run(nil, "enroll-key", path, "--password-file", pw, "--uv-only"); r.e != nil || !k.uvOnly {
+		t.Fatalf("enroll-key: %v uvOnly=%v %q", r.e, k.uvOnly, r.err)
+	}
+	k.uvOnly = false
+	if r := run(nil, "info", path, "--password-file", pw, "--fido2", "--uv-only"); r.e != nil || !k.uvOnly {
+		t.Fatalf("info: %v uvOnly=%v", r.e, k.uvOnly)
+	}
+	k.uvOnly = true
+	if r := run(nil, "info", path, "--password-file", pw, "--fido2", "--pin-file", pinFile); r.e != nil || k.uvOnly {
+		t.Fatalf("default: %v uvOnly=%v", r.e, k.uvOnly)
+	}
+	for _, flag := range []string{"--pin-file", "--pin-from"} {
+		r := run(nil, "info", path, "--password-file", pw, "--fido2", "--uv-only", flag, pinFile)
+		if r.e == nil || !strings.Contains(r.e.Error(), "uv-only") {
+			t.Errorf("--uv-only with %s: %v", flag, r.e)
+		}
 	}
 }
 

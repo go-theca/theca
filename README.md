@@ -389,6 +389,17 @@ theca info vault.theca --recovery-file rc --fido2 # recovery code + key
   that is not recognised is retried while the key has tries left (the count is
   shown); when it is blocked, exhausted, or none is enrolled, theca says so
   ("the fingerprint is blocked — using the PIN.") and asks for the PIN instead, if one is set.
+- `--uv-only` (also `theca profile add --uv-only`, key `uv-only = true` in the profile file)
+  means fingerprint only: theca never asks for, never types and never sends the key's PIN.
+  A blocked, exhausted or missing fingerprint is an error ("...; the PIN is refused
+  (uv-only)"), and a key without an enrolled fingerprint is refused when it is opened. It
+  excludes `--pin-file` and `--pin-from` and is refused on Windows, whose dialog offers the
+  PIN and cannot be turned off. **It is a policy of this host only**: whoever holds the key
+  and the container can use another FIDO2 client with the PIN and obtain the same
+  secret, because a PIN and a fingerprint both set user verification. What it buys: the PIN
+  is never typed on this host (a keylogger cannot record it) and a forged authenticator never
+  receives `LEFT(SHA-256(PIN), 16)`. The real defence is a long random PIN (FIDO2 allows up to
+  63 characters); see `docs/HARDWARE-KEYS.md` 2.2 and 8.1.
 - A key without a fingerprint asks for its PIN. It is read from `--pin-file`
   (mode `0600` or stricter) or from the terminal, never from an argument.
 - What each OS does (the transport is chosen by `GOOS`):
