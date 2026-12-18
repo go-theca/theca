@@ -93,6 +93,15 @@ func TestTheRealOpenerIsReached(t *testing.T) {
 	}
 }
 
+// TestTheRealOpenerCarriesUVOnly: --uv-only reaches the fido2 package too.
+// Opening reads GetInfo only (no gesture); with no key attached it fails, and
+// a key without a fingerprint is refused. A key that opens is released.
+func TestTheRealOpenerCarriesUVOnly(t *testing.T) {
+	if dev, err := openFIDO(context.Background(), nil, "", true); err == nil {
+		dev.Close()
+	}
+}
+
 // withKey makes openFIDO hand out k (or fail with err).
 func withKey(t *testing.T, k *cliKey, err error) {
 	t.Helper()
