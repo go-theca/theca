@@ -43,6 +43,7 @@ Read by `refbench` in its CI mode (`cd bench && go test -run TestPerf .`). Every
 - `share.Start`: opens the listener and, with `--mount`, asks the file manager to mount the share. Bounded by the network stack and the file manager. The served path is `Container.ReadAt` and `Container.WriteAt`.
 - `fido2.WithNotice`: stores one function pointer in an option.
 - `fido2.WithDevice`: stores one string in an option.
+- `fido2.WithUVOnly`: sets one boolean in an option.
 - `fido2.Device.Label`: returns a stored string.
 - `ShortID`: hex of at most six bytes, for a message.
 - `profile.DefaultPath`: one `os.UserConfigDir` and a join, once per command.

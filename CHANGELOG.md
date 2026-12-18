@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **`--uv-only`: fingerprint only, never the key's PIN.** `fido2.WithUVOnly()`, the `--uv-only`
+  flag of every key command, `theca profile add --uv-only` and the profile key `uv-only`. When
+  the fingerprint is blocked, not enrolled or not recognised, theca fails with `ErrUVLocked`
+  instead of falling back to the PIN (#42); a key without an enrolled fingerprint is refused at
+  `Open` (`ErrUnsuitable`); on Windows `Open` refuses, because webauthn.dll's dialog offers the
+  PIN. The flag excludes `--pin-file` and `--pin-from`. **Host policy only**: another FIDO2 client
+  with the key and its PIN obtains the same secret (HARDWARE-KEYS 2.2). It keeps the PIN from
+  being typed on this host and from reaching a forged authenticator; a long random PIN is the real
+  defence.
+
 ## v0.38.0
 
 - **Removed: `share.Share.Password() string`** (deprecated in v0.37.0). A Go string cannot be

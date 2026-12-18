@@ -95,6 +95,17 @@ through subcommand 0x06, with no PIN typed. But a PIN is set on every Bio key
 yields the same `CredRandomWithUV` and the same secret. "Fingerprint only" is
 not a property the host can enforce.
 
+**What `--uv-only` does (host policy only).** Theca's `--uv-only` (`fido2.WithUVOnly`)
+never falls back to the PIN: a blocked, exhausted or missing fingerprint is an
+error, `PINRetries` and `getPinUvAuthTokenUsingPinWithPermissions` are never
+called, a key with no enrolled fingerprint is refused at open, and Windows is
+refused because webauthn.dll's own dialog offers the PIN. It does **not** change
+what the key accepts: anyone holding the key and the container can run another
+FIDO2 client, type the PIN, and get the same hmac-secret. It buys two things:
+the PIN is never typed on this host, so a keylogger there cannot record it, and
+a forged authenticator never receives `LEFT(SHA-256(PIN), 16)`. The defence
+against a guessed PIN stays a long random PIN (up to 63 characters in FIDO2).
+
 ### 2.3 Credential creation: discoverable or not, `credProtect`
 
 - A discoverable credential is created "if, and only if" the `rk` option is
@@ -553,7 +564,10 @@ variable), never in CI:
 - A forged authenticator cannot produce the output without `CredRandom`. But it
   receives `LEFT(SHA-256(PIN), 16)` when the PIN fallback is used, which can be
   searched offline (go-authn/keyfactor README, "What it cannot protect").
-  Prefer the finger, and never type the PIN into a key of unknown provenance.
+  Prefer the finger, and never type the PIN into a key of unknown provenance;
+  `--uv-only` makes Theca refuse the PIN on this host, so that hash is never
+  sent. It does not stop a holder of the key from using the PIN elsewhere (§2.2):
+  the PIN must be long and random (up to 63 characters).
 - Malware on the host can ask the key for the output for **any** salt while
   the person touches it for something else. A UV token with permission `ga`
   is spent by one successful assertion (§2.2), but until then it can be used

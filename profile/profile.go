@@ -45,6 +45,7 @@ type Profile struct {
 	PINFrom      string // idem, the security key's PIN (unused by a key with a fingerprint)
 	FIDO2        bool   // use a security key (implied by Device)
 	Device       string // the key's ID or name (fido list prints them)
+	UVOnly       bool   // fingerprint only: never fall back to the key's PIN (implies a key)
 	Hint         int    // Argon2id profile of the password (0, 1 or 2)
 	Counter      string // "" or "tpm"
 	TPMDevice    string // TPM device path or unix:SOCKET
@@ -72,7 +73,7 @@ func New(name, file string) Profile {
 }
 
 // UsesKey reports whether opening the profile asks the security key.
-func (p Profile) UsesKey() bool { return p.FIDO2 || p.Device != "" }
+func (p Profile) UsesKey() bool { return p.FIDO2 || p.Device != "" || p.UVOnly }
 
 // ValidName reports whether s can name a profile: it becomes a socket file
 // name, so letters, digits, "-", "_" and "." (not first), at most 64.
@@ -147,6 +148,9 @@ func (p Profile) Validate() error {
 		if err := checkRef(kv[0], kv[1]); err != nil {
 			return err
 		}
+	}
+	if p.UVOnly && p.PINFrom != "" {
+		return errors.New("uv-only refuses the PIN: it cannot be combined with pin-from")
 	}
 	if p.Hint < 0 || p.Hint > 2 {
 		return fmt.Errorf("hint %d: want 0, 1 or 2", p.Hint)
@@ -345,13 +349,16 @@ func (p *Profile) set(key, raw string) error {
 		return str(&p.TPMEndorsementFrom)
 	case "share":
 		return str(&p.Share)
-	case "fido2", "close-on-lock":
+	case "fido2", "uv-only", "close-on-lock":
 		if v.kind != 'b' {
 			return fmt.Errorf("%s: want true or false", key)
 		}
-		if key == "fido2" {
+		switch key {
+		case "fido2":
 			p.FIDO2 = v.b
-		} else {
+		case "uv-only":
+			p.UVOnly = v.b
+		default:
 			p.CloseOnLock = v.b
 		}
 	case "hint":
@@ -419,6 +426,9 @@ func Marshal(ps map[string]Profile) []byte {
 		}
 		if p.FIDO2 {
 			sb.WriteString("fido2 = true\n")
+		}
+		if p.UVOnly {
+			sb.WriteString("uv-only = true\n")
 		}
 		if p.Hint != 0 {
 			fmt.Fprintf(&sb, "hint = %d\n", p.Hint)

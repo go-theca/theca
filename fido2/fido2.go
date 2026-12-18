@@ -47,6 +47,7 @@ var (
 type config struct {
 	notice func(string)
 	device string
+	uvOnly bool
 }
 
 // Option adjusts Open.
@@ -61,6 +62,17 @@ func WithNotice(f func(string)) Option { return func(c *config) { c.notice = f }
 // Without it, one attached key is used and several are chosen between by
 // touch. Windows chooses in its own dialog and refuses a device ID.
 func WithDevice(id string) Option { return func(c *config) { c.device = id } }
+
+// WithUVOnly makes the key's own verification (the fingerprint) the only way
+// to unlock: the PIN is never asked for, never sent to the key, and a key
+// that cannot verify by itself is refused at Open. This is a policy of THIS
+// host only (HARDWARE-KEYS 2.2): another FIDO2 client holding the key and its
+// PIN obtains the same output. Windows is refused, because webauthn.dll's own
+// dialog offers the PIN and Theca cannot suppress it.
+func WithUVOnly() Option { return func(c *config) { c.uvOnly = true } }
+
+// errUVOnly is the suffix of every refusal made by WithUVOnly.
+const errUVOnly = "the PIN is refused (uv-only)"
 
 // key is the part of *authn.Key this package uses; tests replace it.
 type key interface {
@@ -82,6 +94,7 @@ type Device struct {
 	proto  authn.PINProtocol
 	uv     bool // built-in user verification is CONFIGURED (option "uv" true; false or absent: no)
 	canPIN bool // a PIN is set (option "clientPin" true) and a function can ask for it
+	uvOnly bool // WithUVOnly: never fall back to the PIN
 	notice func(string)
 	label  string    // which key this is, for a person
 	win    *platform // Windows: webauthn.dll does CTAP, the PIN and the UI; k is nil
@@ -122,6 +135,9 @@ func Open(ctx context.Context, pin func() ([]byte, error), opts ...Option) (*Dev
 
 func open(ctx context.Context, pin func() ([]byte, error), c *config) (*Device, error) {
 	if goos == "windows" {
+		if c.uvOnly {
+			return nil, fmt.Errorf("%w: on Windows webauthn.dll's dialog offers the PIN and Theca cannot stop it; %s", ErrUnsuitable, errUVOnly)
+		}
 		// Windows will not let an unelevated process open the key (1903+); it
 		// does the PIN and the dialog itself, so pin is not used. It also
 		// chooses the key itself, in that dialog: a device ID would be a
@@ -139,7 +155,7 @@ func open(ctx context.Context, pin func() ([]byte, error), c *config) (*Device, 
 	if err != nil {
 		return nil, err
 	}
-	d, err := newDevice(ctx, k, pin)
+	d, err := newDevice(ctx, k, pin, c.uvOnly)
 	if err != nil {
 		k.Close()
 		return nil, err
@@ -148,7 +164,7 @@ func open(ctx context.Context, pin func() ([]byte, error), c *config) (*Device, 
 	return d, nil
 }
 
-func newDevice(ctx context.Context, k key, pin func() ([]byte, error)) (*Device, error) {
+func newDevice(ctx context.Context, k key, pin func() ([]byte, error), uvOnly bool) (*Device, error) {
 	info, err := k.GetInfo(ctx)
 	if err != nil {
 		return nil, err
@@ -167,6 +183,12 @@ func newDevice(ctx context.Context, k key, pin func() ([]byte, error)) (*Device,
 		if p == uint(authn.PINProtocolTwo) {
 			d.proto = authn.PINProtocolTwo
 		}
+	}
+	if uvOnly {
+		if !d.uv {
+			return nil, fmt.Errorf("%w: no fingerprint enrolled; %s", ErrUnsuitable, errUVOnly)
+		}
+		d.uvOnly, d.canPIN = true, false
 	}
 	if !d.uv && !d.canPIN {
 		return nil, fmt.Errorf("%w: it has no built-in verification, and no PIN is set or none can be asked", ErrUnsuitable)
@@ -249,6 +271,9 @@ func (d *Device) token(ctx context.Context, perm authn.Permissions) (authn.Token
 		tok, reason, err := d.uvToken(ctx, perm)
 		if err != nil || reason == "" {
 			return tok, err
+		}
+		if d.uvOnly {
+			return authn.Token{}, fmt.Errorf("%w: %s; %s", ErrUVLocked, reason, errUVOnly)
 		}
 		if !d.canPIN {
 			return authn.Token{}, fmt.Errorf("%w: %s, and no PIN is set or can be asked", ErrUVLocked, reason)
