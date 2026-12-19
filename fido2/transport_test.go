@@ -190,7 +190,8 @@ func TestKeysAreListedPerPlatformInAStableOrder(t *testing.T) {
 		t.Fatalf("%q %v", opened, err)
 	}
 	key.Close()
-	openWinDevice = func(winfido.Device) (authn.Transport, error) { return nil, boom }
+	// A usable transport beside the error: only the guard can refuse it.
+	openWinDevice = func(winfido.Device) (authn.Transport, error) { return k, boom }
 	if _, err := ds[0].open(ctx); !errors.Is(err, boom) {
 		t.Errorf("windows open: %v", err)
 	}
