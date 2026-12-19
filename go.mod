@@ -19,7 +19,7 @@ require (
 	github.com/go-gnulinux/fido v0.6.0
 	github.com/go-macos/fido v0.6.0
 	github.com/go-macos/objc v0.13.0
-	github.com/go-mswin/fido v0.1.0
+	github.com/go-mswin/fido v0.1.1
 	github.com/go-mswin/webauthn v0.5.0
 	github.com/go-scikit/refbench v0.4.1
 	github.com/go-tpm2/devtpm v0.4.0

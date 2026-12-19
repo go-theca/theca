@@ -7,7 +7,7 @@
   the fingerprint is blocked, not enrolled or not recognised, theca fails with `ErrUVLocked`
   instead of falling back to the PIN (#42); a key without an enrolled fingerprint is refused at
   `Open` (`ErrUnsuitable`); on Windows `--uv-only` speaks CTAP itself over raw HID
-  (go-mswin/fido v0.1.0, through go-authn/fido, the macOS and Linux path) when theca runs
+  (go-mswin/fido v0.1.1, through go-authn/fido, the macOS and Linux path) when theca runs
   **elevated** (Windows 10 1903+ lets only an elevated process open a FIDO HID device), and
   `Open` refuses with "run theca as administrator" when it does not, because webauthn.dll's
   dialog offers the PIN. Without `--uv-only` Windows still goes through webauthn.dll. **The
