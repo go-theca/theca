@@ -22,6 +22,7 @@ import (
 	"runtime"
 
 	authn "github.com/go-authn/fido"
+	winfido "github.com/go-mswin/fido"
 
 	"github.com/go-theca/theca"
 )
@@ -115,6 +116,8 @@ var openKey = func(ctx context.Context, c *config) (key, string, error) { return
 var (
 	goos               = runtime.GOOS
 	winAPI platformAPI = realPlatform{}
+	// winElevated says whether this process may open a FIDO HID device.
+	winElevated = winfido.Elevated
 )
 
 // Open finds the attached key and checks that it can hold a Theca credential:
@@ -136,7 +139,14 @@ func Open(ctx context.Context, pin func() ([]byte, error), opts ...Option) (*Dev
 func open(ctx context.Context, pin func() ([]byte, error), c *config) (*Device, error) {
 	if goos == "windows" {
 		if c.uvOnly {
-			return nil, fmt.Errorf("%w: on Windows webauthn.dll's dialog offers the PIN and Theca cannot stop it; %s", ErrUnsuitable, errUVOnly)
+			// webauthn.dll's dialog offers the PIN and Theca cannot stop it, so
+			// uv-only speaks CTAP itself over raw HID (go-mswin/fido), which
+			// Windows 10 1903+ allows an elevated process only. Same path as
+			// macOS and Linux below.
+			if !winElevated() {
+				return nil, fmt.Errorf("%w: on Windows --uv-only needs theca run as administrator (an elevated process), because webauthn.dll's dialog offers the PIN and Theca cannot stop it; %s", ErrUnsuitable, errUVOnly)
+			}
+			return openCTAP(ctx, pin, c)
 		}
 		// Windows will not let an unelevated process open the key (1903+); it
 		// does the PIN and the dialog itself, so pin is not used. It also
@@ -151,6 +161,12 @@ func open(ctx context.Context, pin func() ([]byte, error), c *config) (*Device, 
 		}
 		return &Device{win: w, label: "the key Windows asks you to choose"}, nil
 	}
+	return openCTAP(ctx, pin, c)
+}
+
+// openCTAP speaks CTAP to the key the options choose (macOS, Linux, and
+// Windows when elevated and uv-only).
+func openCTAP(ctx context.Context, pin func() ([]byte, error), c *config) (*Device, error) {
 	k, label, err := openKey(ctx, c)
 	if err != nil {
 		return nil, err

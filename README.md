@@ -393,8 +393,10 @@ theca info vault.theca --recovery-file rc --fido2 # recovery code + key
   means fingerprint only: theca never asks for, never types and never sends the key's PIN.
   A blocked, exhausted or missing fingerprint is an error ("...; the PIN is refused
   (uv-only)"), and a key without an enrolled fingerprint is refused when it is opened. It
-  excludes `--pin-file` and `--pin-from` and is refused on Windows, whose dialog offers the
-  PIN and cannot be turned off. **It is a policy of this host only**: whoever holds the key
+  excludes `--pin-file` and `--pin-from`. On Windows it needs theca run **as administrator**:
+  elevated, theca speaks CTAP over raw HID (go-mswin/fido) with no webauthn.dll dialog; not
+  elevated, it is refused, because that dialog offers the PIN and cannot be turned off. The
+  elevated path is **not measured on real Windows hardware**. **It is a policy of this host only**: whoever holds the key
   and the container can use another FIDO2 client with the PIN and obtain the same
   secret, because a PIN and a fingerprint both set user verification. What it buys: the PIN
   is never typed on this host (a keylogger cannot record it) and a forged authenticator never

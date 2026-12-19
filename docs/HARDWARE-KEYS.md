@@ -99,7 +99,11 @@ not a property the host can enforce.
 never falls back to the PIN: a blocked, exhausted or missing fingerprint is an
 error, `PINRetries` and `getPinUvAuthTokenUsingPinWithPermissions` are never
 called, a key with no enrolled fingerprint is refused at open, and Windows is
-refused because webauthn.dll's own dialog offers the PIN. It does **not** change
+refused unless theca runs elevated: webauthn.dll's own dialog offers the PIN, so
+`--uv-only` bypasses it and speaks CTAP over raw HID (go-mswin/fido, through
+go-authn/fido, as on macOS and Linux), which Windows 10 1903+ allows an elevated
+process only. Not elevated, it says to run theca as administrator. That elevated
+HID path is not measured on real Windows hardware. It does **not** change
 what the key accepts: anyone holding the key and the container can run another
 FIDO2 client, type the PIN, and get the same hmac-secret. It buys two things:
 the PIN is never typed on this host, so a keylogger there cannot record it, and
