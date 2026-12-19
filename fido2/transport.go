@@ -11,6 +11,7 @@ import (
 	authn "github.com/go-authn/fido"
 	linuxfido "github.com/go-gnulinux/fido"
 	macfido "github.com/go-macos/fido"
+	winfido "github.com/go-mswin/fido"
 )
 
 // keyDevice is one attached key, listed without being opened.
@@ -29,13 +30,16 @@ var (
 	openMacDevice   = macfido.OpenDevice
 	listLinux       = linuxfido.Devices
 	openLinuxDevice = linuxfido.OpenDevice
+	listWin         = winfido.Devices
+	openWinDevice   = winfido.OpenDevice
 )
 
 // ErrNoKey is returned when no security key is attached.
 var ErrNoKey = errors.New("fido2: no security key is attached")
 
 // listKeys lists the attached keys over the operating system's CTAPHID
-// transport, chosen by GOOS (Windows takes another route, see platform.go):
+// transport, chosen by GOOS (Windows takes another route unless --uv-only and
+// elevated, see platform.go):
 //
 //   - macOS: go-macos/fido (IOKit HID); the ID is iokit:<USB location>.
 //   - Linux: go-gnulinux/fido (/dev/hidraw*, found by the FIDO usage page
@@ -43,6 +47,8 @@ var ErrNoKey = errors.New("fido2: no security key is attached")
 //     which stays put when another key is plugged in first, else the node. The
 //     node is root-only on a stock system: a udev rule granting the user access
 //     (libfido2's 70-u2f.rules) is needed, and the error says so.
+//   - Windows (elevated only, --uv-only): go-mswin/fido (raw HID through
+//     hid.dll and the file API); the ID is the opaque device interface path.
 //
 // Nothing is opened and nothing is touched. Tests replace it.
 var listKeys = func() ([]keyDevice, error) {
@@ -74,6 +80,20 @@ var listKeys = func() ([]keyDevice, error) {
 			}
 			out = append(out, keyDevice{ID: id, Label: d.String(), open: func(ctx context.Context) (*authn.Key, error) {
 				t, err := openLinuxDevice(d)
+				if err != nil {
+					return nil, err
+				}
+				return authn.Open(ctx, t)
+			}})
+		}
+	case "windows":
+		ds, err := listWin()
+		if err != nil {
+			return nil, err
+		}
+		for _, d := range ds {
+			out = append(out, keyDevice{ID: d.Path, Label: d.String(), open: func(ctx context.Context) (*authn.Key, error) {
+				t, err := openWinDevice(d)
 				if err != nil {
 					return nil, err
 				}

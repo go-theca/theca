@@ -13,6 +13,7 @@ import (
 	authn "github.com/go-authn/fido"
 	linuxfido "github.com/go-gnulinux/fido"
 	macfido "github.com/go-macos/fido"
+	winfido "github.com/go-mswin/fido"
 )
 
 func cborMarshal(v any) ([]byte, error) { return cbor.Marshal(v) }
@@ -118,7 +119,11 @@ func withKeys(t *testing.T, devs []keyDevice, err error) {
 
 func TestKeysAreListedPerPlatformInAStableOrder(t *testing.T) {
 	ol, om, olo, oOM, oOL, og := listKeys, listMac, listLinux, openMacDevice, openLinuxDevice, goos
-	t.Cleanup(func() { listKeys, listMac, listLinux, openMacDevice, openLinuxDevice, goos = ol, om, olo, oOM, oOL, og })
+	olw, oow := listWin, openWinDevice
+	t.Cleanup(func() {
+		listKeys, listMac, listLinux, openMacDevice, openLinuxDevice, goos = ol, om, olo, oOM, oOL, og
+		listWin, openWinDevice = olw, oow
+	})
 	k := newAnswerKey("K")
 	opened := ""
 	listMac = func() ([]macfido.Device, error) {
@@ -171,6 +176,27 @@ func TestKeysAreListedPerPlatformInAStableOrder(t *testing.T) {
 		if _, err := listKeys(); !errors.Is(err, boom) {
 			t.Errorf("%s: %v", os, err)
 		}
+	}
+	listWin = func() ([]winfido.Device, error) {
+		return []winfido.Device{{Path: `\\?\hid#b`, Name: "B"}, {Path: `\\?\hid#a`}}, nil
+	}
+	openWinDevice = func(d winfido.Device) (authn.Transport, error) { opened = d.Path; return k, nil }
+	goos = "windows"
+	ds, err = listKeys()
+	if err != nil || len(ds) != 2 || ds[0].ID != `\\?\hid#a` {
+		t.Fatalf("%+v %v", ds, err)
+	}
+	if key, err = ds[1].open(ctx); err != nil || opened != `\\?\hid#b` {
+		t.Fatalf("%q %v", opened, err)
+	}
+	key.Close()
+	openWinDevice = func(winfido.Device) (authn.Transport, error) { return nil, boom }
+	if _, err := ds[0].open(ctx); !errors.Is(err, boom) {
+		t.Errorf("windows open: %v", err)
+	}
+	listWin = func() ([]winfido.Device, error) { return nil, boom }
+	if _, err := listKeys(); !errors.Is(err, boom) {
+		t.Errorf("windows list: %v", err)
 	}
 	goos = "plan9"
 	if _, err := listKeys(); err == nil {

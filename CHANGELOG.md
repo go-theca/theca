@@ -6,8 +6,12 @@
   flag of every key command, `theca profile add --uv-only` and the profile key `uv-only`. When
   the fingerprint is blocked, not enrolled or not recognised, theca fails with `ErrUVLocked`
   instead of falling back to the PIN (#42); a key without an enrolled fingerprint is refused at
-  `Open` (`ErrUnsuitable`); on Windows `Open` refuses, because webauthn.dll's dialog offers the
-  PIN. The flag excludes `--pin-file` and `--pin-from`. **Host policy only**: another FIDO2 client
+  `Open` (`ErrUnsuitable`); on Windows `--uv-only` speaks CTAP itself over raw HID
+  (go-mswin/fido v0.1.0, through go-authn/fido, the macOS and Linux path) when theca runs
+  **elevated** (Windows 10 1903+ lets only an elevated process open a FIDO HID device), and
+  `Open` refuses with "run theca as administrator" when it does not, because webauthn.dll's
+  dialog offers the PIN. Without `--uv-only` Windows still goes through webauthn.dll. **The
+  elevated HID path is not measured on real Windows hardware.** The flag excludes `--pin-file` and `--pin-from`. **Host policy only**: another FIDO2 client
   with the key and its PIN obtains the same secret (HARDWARE-KEYS 2.2). It keeps the PIN from
   being typed on this host and from reaching a forged authenticator; a long random PIN is the real
   defence.

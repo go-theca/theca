@@ -49,6 +49,7 @@ require (
 	github.com/go-macos/keychain v0.3.1 // indirect
 	github.com/go-macos/netfs v0.1.0 // indirect
 	github.com/go-macos/sessionwatch v0.1.0 // indirect
+	github.com/go-mswin/fido v0.1.0 // indirect
 	github.com/go-mswin/sessionwatch v0.1.0 // indirect
 	github.com/go-mswin/win32 v0.8.0 // indirect
 	github.com/go-tpm2/common v0.3.0 // indirect

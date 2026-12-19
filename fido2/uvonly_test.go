@@ -119,15 +119,36 @@ func TestUVOnlyRefusesAKeyWithoutAFingerprintAtOpen(t *testing.T) {
 	}
 }
 
-func TestUVOnlyIsRefusedOnWindows(t *testing.T) {
-	sg, sw := goos, winAPI
-	t.Cleanup(func() { goos, winAPI = sg, sw })
-	goos, winAPI = "windows", goodWin()
+func TestUVOnlyIsRefusedOnWindowsUnlessElevated(t *testing.T) {
+	sg, sw, se := goos, winAPI, winElevated
+	t.Cleanup(func() { goos, winAPI, winElevated = sg, sw, se })
+	goos, winAPI, winElevated = "windows", goodWin(), func() bool { return false }
 	if w, err := Open(ctx, nil); err != nil || w == nil {
 		t.Fatalf("control: Windows opens without the option: %v", err)
 	}
 	_, err := Open(ctx, nil, WithUVOnly())
-	if !errors.Is(err, ErrUnsuitable) || !strings.Contains(err.Error(), "the PIN is refused (uv-only)") {
+	if !errors.Is(err, ErrUnsuitable) || !strings.Contains(err.Error(), "as administrator") ||
+		!strings.Contains(err.Error(), "the PIN is refused (uv-only)") {
+		t.Fatalf("%v", err)
+	}
+}
+
+// Elevated on Windows, --uv-only speaks CTAP over raw HID like macOS and
+// Linux: the key is opened through openKey, never webauthn.dll, and a key
+// without a fingerprint is refused.
+func TestUVOnlyOnElevatedWindowsSpeaksCTAP(t *testing.T) {
+	sg, sw, se := goos, winAPI, winElevated
+	t.Cleanup(func() { goos, winAPI, winElevated = sg, sw, se })
+	goos, winAPI, winElevated = "windows", goodWin(), func() bool { return true }
+	f := newFake(true)
+	withFake(t, f, nil)
+	d, err := Open(ctx, nil, WithUVOnly())
+	if err != nil || d.win != nil || d.k == nil {
+		t.Fatalf("%+v %v", d, err)
+	}
+	f2 := newFake(false)
+	withFake(t, f2, nil)
+	if _, err := Open(ctx, pinFn("1234"), WithUVOnly()); !errors.Is(err, ErrUnsuitable) || !strings.Contains(err.Error(), "no fingerprint enrolled") {
 		t.Fatalf("%v", err)
 	}
 }
